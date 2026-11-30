@@ -147,6 +147,28 @@ can't be changed. Checks are declarative:
   this task built.
 - Every view must measure something. Unknown fields are rejected.
 
+**Keep views that stay valid as the project grows.** A kept view is
+re-run in every later task, so make it measure what this task built in a
+way later work won't disturb: use URL parameters to set up exactly what it
+needs (for example hide on-screen panels or switch off features added
+later, if your demo supports that), and measure the thing itself rather
+than incidental details such as a placeholder.
+
+**Retiring an earlier kept view.** When a task deliberately changes what an
+earlier task's kept view measures (it replaces a placeholder, or puts
+something new where that view looks), the planner of that task may retire
+the view in `tasks/<id>/retire.json`:
+
+```json
+[ { "view": "t001-default", "reason": "t002 replaces the placeholder box this view checks" } ]
+```
+
+The name is `<task>-<view>`, as listed in the check output. At most three
+per task, each with a reason. It takes effect when the checks are locked.
+The reviewer sees every retirement and sends the task back if it looks like
+a way around a real regression, so never retire a view just because it
+fails.
+
 Writing good checks:
 
 - **Check what is drawn, not only what the JavaScript believes.** A

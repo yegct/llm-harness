@@ -42,6 +42,8 @@ export default async function ({ prompt, message, cwd, step, sh, files }) {
     const id = m[1];
     w(`tasks/${id}/plan.md`, `Plan for ${id}.\n`);
     w(`tasks/${id}/checks.json`, JSON.stringify(checksFor(id), null, 2));
+    // The follow-up task deliberately slows the cube, which invalidates t001's kept view: retire it.
+    if (id === 't004') w(`tasks/${id}/retire.json`, JSON.stringify([{ view: 't001-spun', reason: 't004 deliberately halves the rotation speed that this view measures' }]));
     sh(`${H} check --draft tasks/${id}/checks.json || true`);
     return step(`planned ${id}`);
   }
@@ -51,6 +53,7 @@ export default async function ({ prompt, message, cwd, step, sh, files }) {
     const fail = (id === 't003') || (id === 't003b');
     if (id === 't001') { cpSync(FIXTURE, join(cwd, 'src'), { recursive: true }); }
     else if (!fail) appendFileSync(join(cwd, 'src/main.js'), `\nwindow.__demo.${id} = true;\n`);
+    if (id === 't004') writeFileSync(join(cwd, 'src/main.js'), readFileSync(join(cwd, 'src/main.js'), 'utf8').replace('simTime * 0.5', 'simTime * 0.25'));
     else appendFileSync(join(cwd, 'src/main.js'), `\n// ${id} attempt ${n}: not working\n`);
     const out = sh(`${H} check || true`);
     if (!fail) w(`tasks/${id}/changes.md`, `Set the ${id} flag.\n`);

@@ -36,5 +36,7 @@ expect "note reached replanning" "grep -q 'keep the background dark' logs/t001/r
 expect "growth pause and resume" "grep -q 'resumed.after=growth' run/state.tsv"
 expect "two final reviews" "[ \$(grep -c 'final-review.round' run/state.tsv) -eq 2 ]"
 expect "report, build, showcase" "[ -s run/report.md ] && [ -s build/index.html ] && [ -s showcase/shots/overview.png ]"
+expect "t004 retired t001-spun and was accepted" "grep -qP 't004\tretired\tview=t001-spun' run/state.tsv && grep -qP 't004\taccepted' run/state.tsv"
+expect "verdict saw the retirement" "grep -q 'retired earlier checks' logs/t004/verdict-1-prompt.md"
 expect "pushed" "[ \"\$(git rev-parse HEAD)\" = \"\$(git -C $W/origin.git rev-parse model/run-1)\" ]"
 echo "e2e: $fails failure(s)"

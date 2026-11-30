@@ -14,7 +14,7 @@ This directory contains everything you may use:
 - `changes.md`: the implementer's short summary of what changed;
 - `LESSONS.md`: facts learnt so far;
 - the screenshots, attached to this message and also in `shots/`.
-
+{{RETIRED}}
 You can't see the code, on purpose. Judge only what is visible and
 measured. Look at every screenshot carefully. Ask: does it show what the
 task says it should? Is anything missing, broken, wrongly coloured, blank,

@@ -26,6 +26,13 @@ Write two files, and change nothing else (except `LESSONS.md` and
    - mark at most two views `"keep": true` to protect this task's work in
      later tasks.
 
+If this task deliberately changes something an earlier task's kept view
+measures (it replaces a placeholder, or puts something new where that view
+looks), that view would fail as a regression check. In that case, and only
+then, also write `tasks/{{ID}}/retire.json` (see `AGENTS.md`) to retire it,
+with the reason. The draft check output lists the regression views in
+force.
+
 Don't write any code in `src/` in this session. {{RETRY}}
 
 You have {{LIMIT}} for this session. When both files are written and the
