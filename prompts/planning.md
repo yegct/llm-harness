@@ -1,0 +1,31 @@
+# Session: plan the project
+
+You are planning the whole project. Read `AGENTS.md` completely first, then
+`DESIGN.md` (the owner's design document){{DISCUSSION}}, and the machine
+profile named in `AGENTS.md`. Look through the three.js reference's
+`README.md` so you know what is available.
+
+Write two files, and change nothing else:
+
+1. **`approach.md`**: your technical approach for the whole project:
+   - the architecture (modules in `src/`, how rendering, simulation and input
+     fit together, how the test contract is met);
+   - the URL parameters you will use for checks (for example to place the
+     camera) and what you will expose on `window.__demo`;
+   - important technical choices and their reasons;
+   - **your definition of "done"** for the whole project: what the finished
+     demo shows and does, in terms someone could check against `DESIGN.md`.
+2. **`worklist.md`**: every task needed to get there, in order, in the
+   format in `AGENTS.md`. Number tasks from t001. The first task should get
+   a minimal page running that meets the test contract (so every later task
+   can be checked). Aim for 2 to 3 hours per task; a project like this
+   usually needs a few dozen tasks. Each task should be one visible change
+   or one technical step that can be checked on its own.
+
+You may also start `LESSONS.md` and `questions.md` (see `AGENTS.md`) if you
+have something to record. Don't write any code in this session.
+
+Check `worklist.md` against the format rules before you finish: the runner
+rejects an invalid worklist. {{RETRY}}
+
+You have {{LIMIT}} for this session. When both files are written, stop.

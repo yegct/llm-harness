@@ -1,0 +1,101 @@
+#!/usr/bin/env node
+// harness - the command the model and the runner use, run from a project's
+// root folder.
+//
+//   harness build             bundle src/ into dist/index.html
+//   harness check [...]       run the checks (see lib/checks/command.mjs)
+//   harness version           show the harness commit and pinned three.js
+
+import { HARNESS_ROOT } from '../lib/paths.mjs';
+import { existsSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+// Playwright's Chromium is installed inside the harness (read-only), so every
+// user shares it.
+if (!process.env.PLAYWRIGHT_BROWSERS_PATH && existsSync(join(HARNESS_ROOT, 'browsers'))) {
+  process.env.PLAYWRIGHT_BROWSERS_PATH = join(HARNESS_ROOT, 'browsers');
+}
+
+const [cmd, ...rest] = process.argv.slice(2);
+
+function usage(code) {
+  console.log(`usage: harness <command>
+
+For the person running a project (from the project's root folder):
+  run --model M [options]   run the project (see README.md; options: --machine NAME,
+                            --pause-after-planning, --budget-hours N, --branch NAME,
+                            --new, --skip-preflight)
+  discuss --model M         discuss DESIGN.md with the model before the run
+  preflight --model M       check the model server, opencode, image input and the GPU
+
+For the model (and the runner):
+
+  build                  bundle src/main.js and its imports into dist/index.html
+  check                  build, then run the generic checks, the current task's
+                         locked checks and the regression views
+  check --view a,b       only the views whose names contain a or b (quick; never a pass)
+  check --draft FILE     try draft checks against the current build (plan step)
+  time                   how much of this session's time is used
+  version                show the harness version and the pinned three.js release`);
+  process.exit(code);
+}
+
+if (!cmd || cmd === '-h' || cmd === '--help') usage(cmd ? 0 : 2);
+
+if (cmd === 'build') {
+  const { build } = await import('../lib/build.mjs');
+  const r = await build(process.cwd());
+  for (const m of r.messages) console.log(m);
+  if (!r.ok) {
+    console.log('BUILD FAILED');
+    process.exit(1);
+  }
+  console.log(`Built dist/index.html: ${(r.bytes / 1024).toFixed(0)} KB from ${r.projectFiles} project file(s) plus three.js`);
+  process.exit(0);
+}
+
+if (cmd === 'check') {
+  const { checkCommand } = await import('../lib/checks/command.mjs');
+  process.exit(await checkCommand(rest));
+}
+
+if (cmd === 'run') {
+  // Keep the computer awake for the whole run (best effort), by re-running
+  // this command under systemd-inhibit.
+  const { spawnSync } = await import('node:child_process');
+  if (!process.env.HARNESS_INHIBITED && spawnSync('systemd-inhibit', ['--what=sleep:idle', '--who=llm-harness', '--why=probe', 'true']).status === 0) {
+    const r = spawnSync('systemd-inhibit', ['--what=sleep:idle', '--who=llm-harness', '--why=Running a project', process.execPath, process.argv[1], ...process.argv.slice(2)], { stdio: 'inherit', env: { ...process.env, HARNESS_INHIBITED: '1' } });
+    process.exit(r.status ?? 1);
+  }
+  const { runCommand } = await import('../lib/runner/main.mjs');
+  process.exit(await runCommand(rest));
+}
+
+if (cmd === 'preflight') {
+  const { preflightCommand } = await import('../lib/preflight.mjs');
+  process.exit(await preflightCommand(rest));
+}
+
+if (cmd === 'discuss') {
+  const { discussCommand } = await import('../lib/discuss.mjs');
+  process.exit(await discussCommand(rest));
+}
+
+if (cmd === 'time') {
+  const { clockLine } = await import('../lib/session.mjs');
+  console.log(clockLine(process.cwd()) || 'No session clock: this is not a timed session.');
+  process.exit(0);
+}
+
+if (cmd === 'version') {
+  let commit = 'unknown';
+  try { commit = execFileSync('git', ['-C', HARNESS_ROOT, 'describe', '--always', '--dirty'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch {}
+  const lock = Object.fromEntries(readFileSync(join(HARNESS_ROOT, 'three.lock'), 'utf8').split('\n').filter((l) => /^[A-Z_]+=/.test(l)).map((l) => l.split('=')));
+  console.log(`llm-harness ${commit}; three.js ${lock.THREE_TAG} (${lock.THREE_NPM_VERSION})`);
+  process.exit(0);
+}
+
+console.log(`unknown command: ${cmd}`);
+usage(2);

@@ -1,0 +1,400 @@
+# llm-harness
+
+A generic prompt-to-finished-project harness for browser tech demos. You
+write a design document; a local model, through opencode, plans the project,
+breaks it into tasks, writes its own checks, implements, judges and replans
+until it decides the project is done. The harness only orchestrates, enforces
+limits and runs checks the model can't change.
+
+Every demo is a single HTML file built on three.js r187 (`WebGLRenderer`
+only), with no other libraries and no network. The design is in
+`DESIGN.md` of the "Andes Condor vibe coding" project; this file is the
+operating manual.
+
+Commands below are shown with the user that runs them: `you$` is your own
+account, `vibe$` is the model's user, `nas$` is your account on the NAS.
+
+---
+
+## One-time setup
+
+### 1. The `vibe` user
+
+The model runs as its own user, so it can't touch your files or the
+harness. Set it up like `condor` (which stays as it is for spec v2 runs):
+
+```bash
+you$ sudo adduser --disabled-password --gecos "LLM projects" vibe
+you$ sudo usermod -aG video,render vibe        # GPU access for headless Chromium
+you$ sudo chmod 750 /home/vibe
+```
+
+To work as `vibe` (for example to start a run): `sudo -iu vibe`. Check
+that it can't read your home folder: `vibe$ ls ~you` should be refused.
+
+### 2. Node
+
+The harness needs Node 22 or later on the `PATH` for both you and `vibe`.
+If you don't have one in a shared place yet, install the official tarball
+in `/opt/node` (as `condor` has its own in `~condor/.local/node`):
+
+```bash
+you$ sudo mkdir -p /opt/node && sudo tar -xJf node-v*-linux-x64.tar.xz -C /opt/node --strip-components=1
+you$ echo 'export PATH=/opt/node/bin:$PATH' | sudo tee /etc/profile.d/node.sh
+```
+
+Log out and in (or `source /etc/profile.d/node.sh`), then `node --version`.
+
+### 3. Install the harness (read-only to `vibe`)
+
+The harness lives in `/opt/llm-harness`, owned by you, readable by
+everyone, writable only by you. That's what stops the model from editing
+its own checks, prompts or runner.
+
+```bash
+you$ sudo mkdir -p /opt/llm-harness && sudo chown "$USER": /opt/llm-harness
+you$ git clone <your harness repository> /opt/llm-harness
+you$ cd /opt/llm-harness && npm ci
+you$ PLAYWRIGHT_BROWSERS_PATH=/opt/llm-harness/browsers npx playwright install chromium
+you$ tools/install-refs.sh               # three.js r187 docs and examples, checked against three.lock
+you$ chmod -R go-w /opt/llm-harness
+you$ sudo ln -sf /opt/llm-harness/bin/harness /usr/local/bin/harness
+```
+
+Check as `vibe`: `vibe$ harness version` prints the harness commit and
+`three.js r187`, and `vibe$ touch /opt/llm-harness/x` is refused.
+
+**Updating the harness** later: as yourself, `git pull`, then `npm ci` and
+`tools/install-refs.sh` if `package.json` or `three.lock` changed. Don't
+update in the middle of a run; between runs is fine. Each run records the
+harness commit it used.
+
+### 4. opencode for `vibe`
+
+Install the same opencode version as `condor` (v2.3.2), then start from
+`condor`'s working configuration, which already has the tested v2 format,
+the llama-swap provider, image input and the 150,000 context limit:
+
+```bash
+you$ sudo -iu vibe npm install -g @opencode/cli@2.3.2       # or however condor's was installed
+you$ sudo install -o vibe -g vibe -m 600 -D ~condor/.config/opencode/opencode.json ~vibe/.config/opencode/opencode.json
+```
+
+Then, in `vibe`'s copy, check and adjust:
+
+- **Image input** is declared for every model you'll use (without it,
+  opencode silently drops the screenshots the reviewer needs).
+- **Context limit** 150,000 for Qwen3.8-27B (server `n_ctx` 262,144). Other
+  models: well under the server's context, since screenshots are
+  undercounted.
+- **Permissions**: everything allowed except `webfetch` and `websearch`.
+  `external_directory` stays denied, **except reading `/opt/llm-harness/`**,
+  which every session needs (the agent guide points the model at the three.js
+  reference and the machine profile there). Add an allow rule for that path
+  in the permissions rule list.
+- `autoupdate` off, so opencode doesn't change under a run.
+
+Credentials for llama-swap, as for `condor`, in `~vibe/.llm-credentials`
+(mode 600), loaded from `~vibe/.bashrc`. Optionally add the server's
+address there too, so the preflight can measure its speed and context
+size directly:
+
+```bash
+export HARNESS_LLM_URL=http://<strix-halo>:<port>/v1     # OpenAI-compatible base URL
+export HARNESS_LLM_KEY=<the llama-swap key>
+```
+
+Check: `vibe$ cd /tmp && harness preflight --model aillm/qwen3.8-27b-coder`
+ends with `PREFLIGHT PASSED`.
+
+### 5. NAS: one directory for all project repositories
+
+`vibe`'s key may fetch, push and create repositories only under
+`~/git/llm-projects/` on the NAS, and nothing else.
+
+On the NAS, as yourself:
+
+```bash
+nas$ mkdir -p ~/git/llm-projects ~/bin
+nas$ command -v git-receive-pack git-upload-pack       # note the folder
+```
+
+Copy `tools/nas-git-llm-projects` from the harness to `~/bin/` on the NAS
+and `chmod 755` it. If the folder printed above isn't `/usr/bin` or
+`/usr/local/bin`, add it to the script's `PATH=` line.
+
+On the laptop, a key for `vibe`:
+
+```bash
+vibe$ ssh-keygen -t ed25519 -N "" -C "vibe@laptop (llm-projects)" -f ~/.ssh/llm_projects
+vibe$ cat >> ~/.ssh/config <<'EOF'
+Host vibe-git
+    HostName <nas>
+    User <your NAS user>
+    IdentityFile ~/.ssh/llm_projects
+    IdentitiesOnly yes
+EOF
+vibe$ chmod 600 ~/.ssh/config && ssh-keyscan -H <nas> >> ~/.ssh/known_hosts
+vibe$ cat ~/.ssh/llm_projects.pub
+```
+
+Add that public key to `~/.ssh/authorized_keys` on the NAS as **one line**,
+with the restriction in front (`echo ~/bin/nas-git-llm-projects` on the NAS
+shows the full path):
+
+```
+command="/volume1/homes/<you>/bin/nas-git-llm-projects",no-port-forwarding,no-X11-forwarding,no-agent-forwarding,no-pty ssh-ed25519 AAAA... vibe@laptop (llm-projects)
+```
+
+Git identity for the runner's commits:
+
+```bash
+vibe$ git config --global user.name "llm-harness (vibe)"
+vibe$ git config --global user.email "vibe@laptop.invalid"
+vibe$ git config --global init.defaultBranch main
+```
+
+Check: `vibe$ ssh vibe-git` and `vibe$ git ls-remote vibe-git:git/andes-condor.git`
+are refused; pushing to `vibe-git:git/llm-projects/test.git` creates it.
+
+### 6. Machine profile
+
+`machines/framework13-strix-point.md` is this laptop's: GPU flags, driver
+quirks, three.js defaults. The runner picks it because its `hostnames:`
+line lists `laptop-linux`; if `hostname` prints something else, change that
+line (or pass `--machine framework13-strix-point`). For another machine,
+write a new profile (see `machines/README.md`). The model reads the profile
+but never writes it; promote new facts from run reports by hand.
+
+---
+
+## Per project
+
+### Create the repository
+
+A project is a git repository whose `main` branch holds just your design
+document, `DESIGN.md`, at the root, and optionally `project.json`:
+
+```json
+{ "frameRate": 60, "startupSeconds": 15, "budgetHours": 80 }
+```
+
+All three are optional: the frame-rate target (default 60 fps, so a median
+frame time of at most 16.7 ms at 1920x1200), the startup limit (default
+15 s), and a budget in hours of model time (default: none, so the limit is
+twice the model's own initial estimate).
+
+```bash
+vibe$ mkdir ~/projects/andes-condor && cd ~/projects/andes-condor
+vibe$ git init && cp /tmp/DESIGN.md . && git add DESIGN.md && git commit -m "Design"
+vibe$ git remote add origin vibe-git:git/llm-projects/andes-condor.git
+vibe$ git push -u origin main
+```
+
+(Copy the design document somewhere `vibe` can read it, such as `/tmp`.)
+
+### Optional: discuss the design first
+
+```bash
+vibe$ harness discuss --model aillm/qwen3.8-27b-coder
+```
+
+opencode starts interactively in the project. Paste the first message the
+command shows; the model has read `DESIGN.md` and asks you about anything
+unclear, one question at a time. It writes no code. When you're done, ask
+it to write `discussion.md`, then quit opencode: only `discussion.md` is
+kept and committed to `main`, and the planning session reads it.
+
+### Start a run
+
+In tmux, as `vibe`, from the project folder:
+
+```bash
+vibe$ tmux new -s run
+vibe$ harness run --model aillm/qwen3.8-27b-coder
+```
+
+Options:
+
+- `--pause-after-planning`: stop after the plan is written, so you can read
+  `approach.md` and `worklist.md` before any code; resume with a `continue`
+  note.
+- `--budget-hours N`: model-time budget for this run (overrides
+  `project.json`). The run pauses for feedback at whichever comes first: this
+  budget, or twice the model's initial estimate.
+- `--machine NAME`: a machine profile other than the one for this hostname.
+- `--branch NAME`, `--new`: see "How git is used".
+- `--skip-preflight`: don't repeat the preflight (it costs a minute).
+
+Session time limits are 6 hours for implementation and 1 hour for every
+other session. To change them, set `HARNESS_LIMITS` before starting, in
+minutes, for example `HARNESS_LIMITS="planning=90,implement=300"` (phases:
+planning, plan, implement, verdict, replan, split, rethink, final-review,
+showcase).
+
+The run starts with the **preflight**: the GPU renders, opencode answers,
+image input works, and (with `HARNESS_LLM_URL`) the server's speed and
+context size. It stops with a clear message if anything is wrong, before
+any session.
+
+---
+
+## During a run
+
+**The tmux pane** shows one line per step: the current task, the phase
+(plan, implement, verdict, replan, ...), how each ended, and a reminder of
+the elapsed time every 15 minutes. Detach with Ctrl-B D; reattach with
+`tmux attach -t run`.
+
+**Logs**, per task and phase, in the project's `logs/` folder (not
+committed):
+
+```bash
+vibe$ tail -f logs/t004/implement-1.log      # what the model is doing, readable
+```
+
+`logs/<task>/<phase>-prompt.md` is exactly what each session was told,
+`<phase>.jsonl` the raw opencode events, and `logs/runner.log` the pane's
+lines.
+
+**Status**: `run/status.md`, rewritten at every task boundary: tasks done,
+skipped and pending, time used against the budget, growth, and the model's
+open questions.
+
+**The model's questions** are in `questions.md`, each with the default it is
+going with meanwhile. The model never waits for you. Answer whenever you
+like, with a note (below).
+
+**Notes to the model**: put one new file per note in the project's
+`inbox/` folder. `inbox/README.md` has the details and a template to copy.
+In short:
+
+```
+about: t014
+The sky is too dark near the horizon.
+```
+
+Notes are picked up at the next task boundary and given to the replanning
+session, which adds, changes or drops pending tasks. Write `answer: Q003`
+instead of `about:` to answer a question. A note starting
+`redo from t014` rolls the project back to just before t014 (see "How git
+is used") and replans from there: the only way anything is undone.
+
+**Pauses**: the run pauses at a task boundary when the worklist has grown
+past twice the initial plan, or the budget is used up (or after planning, if
+you asked). The pane shows a banner and `run/status.md` says why. It checks
+the inbox once a minute; resume with a note whose first line is:
+
+- `continue`: carry on. On its own it extends the limit that caused the
+  pause (growth by one more times the initial plan, or the budget by 20%);
+  or say how much: `continue budget +40h`, `continue growth 3x`.
+- `wrap up`: drop everything not needed for a coherent ending, finish that,
+  then do the showcase, final build and report (no final review).
+- `stop`: commit and stop. `wrap up` and `stop` also work while the run is
+  going: they take effect at the next task boundary.
+
+**Ctrl-C** stops at once: the current session is killed and nothing more is
+committed. Run the same `harness run` command again to continue: the runner
+sees the unfinished run branch, saves any uncommitted leftovers to
+`scratch/interrupted/` and resumes at the step that was interrupted.
+
+**If the runner stops by itself** with `STOPPED:`, the message says why.
+A session that fails within a minute (wrong model name, server down,
+credentials) is a setup problem: nothing is committed, so fix it and run
+the same command again. The same goes for a harness problem in the checks.
+
+### How a task goes
+
+1. **Plan**: the model writes `tasks/<id>/plan.md` and its checks,
+   `tasks/<id>/checks.json`, trying them with `harness check --draft`. The
+   runner validates and **locks** the checks.
+2. **Implement** (up to 6 hours): the model works until `harness check`
+   passes. The moment it passes, that state is saved ("banked"), so later
+   fiddling can't lose it. The runner then verifies on its own and reverts
+   any change the session wasn't allowed to make.
+3. **Verdict**: a fresh, sceptical session sees only the design, the task,
+   the checks and their results, the screenshots and a short change summary
+   (no code), and accepts or sends back.
+4. **Replan**: after an accept (or a skip), a session with the wide view
+   updates the worklist and applies your notes.
+
+Two attempts per task (a send-back counts); after that, or at the 6-hour
+cut-off, the task is split once into 2 to 5 pieces. A piece that fails gets
+a rethink session: change the approach (one more attempt), correct a check
+that is provably wrong (once per task), or skip the task with a question
+for you. Failed attempts are kept as patches with the model's attempt log,
+and later attempts are told to use them.
+
+When the worklist is empty, a **final review** compares the build with the
+design; it may add tasks, at most twice. Then the model chooses and shoots
+its **showcase** views, the runner makes the final build and writes the
+**run report**.
+
+---
+
+## How git is used
+
+- Each run is a branch from `main`: `<model>/run-<n>`, for example
+  `qwen3.8-27b-coder/run-1`. `harness run` continues the current run branch
+  if it is unfinished, or starts the next number; `--new` forces a new run,
+  `--branch NAME` picks one.
+- Every step is a commit (plan and locked checks, failed attempts, accepted
+  task, replan, notes, pauses), pushed to the NAS straight away. Every
+  accepted task is also tagged `<branch>/<id>` (for example
+  `qwen3.8-27b-coder/run-1/t014`), and the end of the run
+  `<branch>/final`.
+- **Rewinds** (`redo from t014`): the abandoned work is first saved on the
+  branch `<branch>-archive-<n>` (pushed too), and the tags of the abandoned
+  tasks move to `<branch>-archive-<n>/<id>`. Then the run branch goes back
+  to just before t014 and the run continues from there. Nothing is lost.
+- **Tracked**: `DESIGN.md`, `project.json`, `discussion.md`, `AGENTS.md`
+  (the agent guide, written by the harness), `approach.md`, `worklist.md`,
+  `LESSONS.md`, `questions.md`, `feedback/` (your notes, once picked up),
+  `run/` (the event log `state.tsv`, `status.md`, `report.md`, final
+  reviews), `tasks/<id>/` (plan, checks, attempt logs and patches, check
+  results, verdicts, screenshots), `src/`, `showcase/`, `build/`.
+- **Ignored** (in the project folder, never committed, survive resets):
+  `inbox/`, `logs/`, `scratch/` (the model's throwaway files, check output),
+  `dist/` (intermediate builds).
+- To look at a run from your own account, clone from the NAS with your own
+  key: `you$ git clone <nas>:git/llm-projects/andes-condor.git`.
+
+---
+
+## After a run
+
+- `run/report.md`: tasks done, split and skipped; actual times against the
+  model's estimates; send-backs and rethinks; worklist growth; frame time
+  and startup of the final build; preflight speed; tokens per phase; the
+  final `LESSONS.md`; open questions.
+- `showcase/`: the model's chosen views (`views.json`), their screenshots
+  (`shots/`) and what each shows (`notes.md`).
+- `build/index.html`: the finished demo, one self-contained file. Open it in
+  a browser.
+- `tasks/<id>/`: everything about each task, including its screenshots.
+
+New machine facts the model found (in `LESSONS.md` or the report) can go
+into the machine profile by hand.
+
+---
+
+## The harness itself
+
+```
+bin/harness            the command (run, discuss, preflight; build, check, time)
+lib/                   build, checks, runner, sessions, worklist, inbox, guard
+prompts/               one prompt per session type
+guide/AGENTS.md        the agent guide copied into every project
+machines/              machine profiles
+three.lock             the pinned three.js release (git commit, npm integrity)
+tools/install-refs.sh  installs the three.js references into refs/
+tools/nas-git-llm-projects   the NAS forced command
+fixtures/hello/        a tiny demo used only to test the harness
+test/                  tests, including a fake opencode and scripted fake models
+```
+
+Tests (no model needed; with software rendering outside the laptop, set
+`HARNESS_MACHINE_FILE`, `HARNESS_CHROME_PATH` and `HARNESS_ALLOW_SOFTWARE=1`):
+`test/check-engine.sh`, `node test/worklist.test.mjs`,
+`node test/mechanics.test.mjs`, `node test/session.test.mjs`, and the
+end-to-end runs `test/e2e.sh` and `test/e2e2.sh`.

@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+# check-engine.sh - test "harness check" against the fixture demo.
+#
+# Builds a throwaway project from fixtures/hello in a temporary directory and
+# runs: no task, draft, full pass with banking, partial, tampered lock,
+# crash, build error, network access, invalid draft, regression views.
+#
+#   test/check-engine.sh            (on a machine with a GPU profile)
+#   HARNESS_MACHINE_FILE=... HARNESS_CHROME_PATH=... HARNESS_ALLOW_SOFTWARE=1 test/check-engine.sh
+#                                   (elsewhere, with software rendering)
+
+set -uo pipefail
+HROOT="$(cd "$(dirname "$0")/.." && pwd)"
+H="$HROOT/bin/harness"
+P="$(mktemp -d)"
+trap 'rm -rf "$P"' EXIT
+pass=0 fail=0
+ok()  { echo "ok   $1"; pass=$((pass + 1)); }
+bad() { echo "FAIL $1"; fail=$((fail + 1)); }
+expect() { # name, pattern, output
+  if grep -qE -- "$2" <<<"$3"; then ok "$1"; else bad "$1 (wanted /$2/)"; echo "$3" | tail -n 8 | sed 's/^/     | /'; fi
+}
+event() { node -e "import('$HROOT/lib/state.mjs').then(s => s.appendEvent('run/state.tsv', '$1', '$2', '${3:-}'))"; }
+lock() { local h; h="$(node -e "import('$HROOT/lib/checks/command.mjs').then(m => console.log(m.sha256(require('fs').readFileSync('tasks/$1/checks.json'))))")"; event "$1" started; event "$1" locked "$h"; }
+
+cd "$P"
+cp -r "$HROOT/fixtures/hello/src" .
+printf 'dist/\nscratch/\nlogs/\ninbox/\n' > .gitignore
+echo "# test project" > DESIGN.md
+git init -q && git add -A && git -c user.name=t -c user.email=t@t commit -qm init
+cp src/main.js /tmp/harness-test-main.js.$$
+restore() { cp /tmp/harness-test-main.js.$$ src/main.js; }
+
+mkdir -p tasks/t001
+cat > tasks/t001/checks.json <<'EOF'
+{ "views": [
+  { "name": "spun", "actions": [ {"step": 2} ],
+    "probes": [ {"label": "cube turned 1 radian", "js": "window.__demo.rotation()", "min": 0.99, "max": 1.01} ],
+    "pixels": [ {"label": "background corner", "x": 0.02, "y": 0.02, "rgb": [32, 48, 80], "tolerance": 6} ],
+    "regions": [ {"label": "cube in the middle", "x0": 0.45, "y0": 0.4, "x1": 0.55, "y1": 0.6, "meanMin": [60, null, null]} ],
+    "keep": true },
+  { "name": "perf", "frameTime": true } ] }
+EOF
+
+out="$($H check 2>&1)"; expect "no current task is a harness error" 'no current task' "$out"
+out="$($H check --draft tasks/t001/checks.json 2>&1)"; expect "draft shows values" 'probe "cube turned 1 radian": 1 ' "$out"; expect "draft result" 'RESULT: DRAFT all measures pass' "$out"
+lock t001
+out="$($H check 2>&1)"; expect "full check passes" 'RESULT: PASS' "$out"; expect "banked" 'Banked' "$out"
+git rev-parse -q --verify refs/harness/banked/t001 >/dev/null && ok "bank ref exists" || bad "bank ref exists"
+out="$($H check --view spun 2>&1)"; expect "partial is never a pass" 'RESULT: PARTIAL PASS' "$out"
+sed -i 's/0.99/0.5/' tasks/t001/checks.json
+out="$($H check 2>&1)"; expect "tampered lock fails" 'changed since it was locked' "$out"
+git checkout -q tasks/t001/checks.json 2>/dev/null || sed -i 's/"min": 0.5/"min": 0.99/' tasks/t001/checks.json
+sed -i 's/const cube = makeCube();/const cube = makeCube(); undefinedThing();/' src/main.js
+out="$($H check 2>&1)"; expect "crash stops early with the error" 'STOPPED EARLY.*undefinedThing' "$out"; restore
+echo "let x = ;" >> src/main.js
+out="$($H check 2>&1)"; expect "build error" 'BUILD FAILED' "$out"; restore
+echo "fetch('https://example.com/x.json').catch(() => {});" >> src/main.js
+out="$($H check 2>&1)"; expect "network blocked" 'tried to load https://example.com' "$out"; restore
+echo '{"views":[{"name":"x"}],"extra":1}' > /tmp/harness-bad.$$.json
+out="$($H check --draft /tmp/harness-bad.$$.json 2>&1)"; expect "invalid draft" 'RESULT: INVALID' "$out"; rm -f /tmp/harness-bad.$$.json
+event t001 accepted
+mkdir -p tasks/t002
+echo '{"views":[{"name":"top","actions":[{"drag":[[0.5,0.5],[0.5,0.2]]}],"probes":[{"label":"demo answers","js":"typeof window.__demo.step","equals":"function"}]}]}' > tasks/t002/checks.json
+lock t002
+sed -i 's/cube.rotation.y = simTime \* 0.5;/cube.rotation.y = simTime * 0.25;/' src/main.js
+out="$($H check 2>&1)"; expect "regression view catches a break" 't001-spun.*got 0.5' "$out"; restore
+out="$($H check 2>&1)"; expect "passes again after the fix" 'RESULT: PASS' "$out"
+
+rm -f /tmp/harness-test-main.js.$$
+echo "$pass passed, $fail failed"
+[[ $fail -eq 0 ]]

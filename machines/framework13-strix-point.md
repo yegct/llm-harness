@@ -1,0 +1,73 @@
+---
+hostnames: laptop-linux
+chromium_flags: --use-gl=angle --use-angle=gl-egl --ignore-gpu-blocklist
+three_checked: r187
+---
+# Machine profile: Framework 13, AMD Ryzen AI HX 370 (Strix Point)
+
+Facts about this machine, learnt the hard way. They apply to every project.
+This file is maintained by the person who owns the harness; sessions read it
+but never change it. If you discover a new machine fact, record it in your
+project's `LESSONS.md` and mention it in your notes, so the owner can add it
+here.
+
+## Hardware and software
+
+- GPU: AMD Radeon 890M (integrated, RDNA 3.5), shared memory.
+- Linux Mint 22.3; Mesa radeonsi OpenGL driver.
+- The demo is checked in headless Chromium through ANGLE on OpenGL ES:
+  renderer string "ANGLE (AMD, AMD Radeon 890M Graphics (radeonsi gfx1150
+  ...), OpenGL ES 3.2)". WebGL 2 is available; WebGPU is not (and not used).
+- Only these Chromium flags render on the GPU here:
+  `--use-gl=angle --use-angle=gl-egl --ignore-gpu-blocklist` (with Playwright's
+  own Chromium). The harness adds them itself.
+
+## Driver quirks (verified)
+
+- **Single-channel and float data textures read as zero** in shaders. An
+  `R8` or `R32F` texture (for example a `DataTexture` with `RedFormat` or
+  `FloatType`) samples as 0 everywhere, with no error. Use `RGBAFormat` with
+  `UnsignedByteType` (RGBA8) for data textures, packing values into the
+  channels if you need more precision.
+- RGBA8 textures work normally.
+
+## Precautions (not verified, but follow them)
+
+- **Avoid float and half-float textures and render targets.**
+  `EXT_color_buffer_float` is reported, but given the quirk above, results
+  may be silently wrong. Use `UnsignedByteType` render targets.
+- Some three.js paths default to half-float without saying so:
+  - `EffectComposer` (`three/addons/postprocessing/EffectComposer.js`)
+    creates `HalfFloatType` render targets unless you pass your own: pass a
+    `WebGLRenderTarget` with `type: THREE.UnsignedByteType`.
+  - `WebGLRenderer`'s `setEffects()` requires `outputBufferType` of
+    `HalfFloatType` or `FloatType`: don't use it.
+  - Transmission (`MeshPhysicalMaterial.transmission`) renders through a
+    half-float target when the extension exists: avoid transmission.
+- If something renders black, zero or flat for no visible reason, suspect
+  this driver before your own maths: test with an RGBA8 texture or target.
+
+## three.js r187 defaults that matter (checked in the r187 source)
+
+- `renderer.outputColorSpace` is `THREE.SRGBColorSpace`; colour management is
+  on (`THREE.ColorManagement.enabled = true`), so colours given to
+  `THREE.Color` in hex or CSS are treated as sRGB and converted.
+- **Textures default to `NoColorSpace`.** Colour textures (anything that is a
+  picture, including canvas textures) need
+  `texture.colorSpace = THREE.SRGBColorSpace`; data textures (heights,
+  normals, masks) stay as they are.
+- `renderer.toneMapping` is `THREE.NoToneMapping` (exposure 1.0). Bright
+  lighting clips rather than rolls off unless you choose a tone mapping, for
+  example `THREE.ACESFilmicToneMapping` or `THREE.AgXToneMapping`.
+- Shadows are off by default: set `renderer.shadowMap.enabled = true` (type
+  `PCFShadowMap`), and `castShadow` / `receiveShadow` per object and light.
+- A `ShaderMaterial` writes its output as-is: if your shader computes linear
+  colour, include `#include <colorspace_fragment>` (and
+  `#include <tonemapping_fragment>` if you use tone mapping) at the end of
+  the fragment shader, as three.js's own shaders do.
+
+## Performance notes
+
+- Frame time varies by several milliseconds between identical measurements
+  on this machine (some frames are held to 60 fps); the harness takes the
+  median of three runs. Leave margin under the frame-time limit.

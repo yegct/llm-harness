@@ -1,0 +1,224 @@
+# Agent guide
+
+This file is written by the harness and is the same for every project. Read
+it completely at the start of every session. The runner restores it if it
+changes.
+
+## What is going on
+
+You are building a **browser tech demo** described in `DESIGN.md`, written by
+the person who owns this project. You work in a harness: a runner starts a
+series of short, fresh opencode sessions, each with one job (plan the
+project, plan a task, implement it, judge it, replan, ...). **You remember
+nothing between sessions**: the files in this repository are your memory.
+Each session's prompt says what its job is and which files it may change.
+
+Nobody is watching while you work. Never wait for an answer: when something
+is unclear, make a sensible choice, record it as a question (below) and carry
+on.
+
+## Fixed rules (the harness enforces them)
+
+- **One page, three.js only.** The demo is built into a single HTML file. The
+  only library is three.js **{{THREE_TAG}}**, imported as `'three'` and
+  `'three/addons/<path>'` (for example
+  `import { OrbitControls } from 'three/addons/controls/OrbitControls.js'`).
+  Use `THREE.WebGLRenderer` only: no WebGPU renderer, no TSL, no
+  `three/webgpu`. No other packages, no CDN, no network: the page may not
+  load anything. Images, sounds and data must be generated in code, or be
+  small files in `src/` that you import (images become data URLs; `.glsl`,
+  `.vert`, `.frag` and `.txt` files import as text).
+- **Source layout.** The entry point is `src/main.js` (an ES module); put
+  other modules next to it in `src/`. Optionally `src/index.html` is the page
+  template; it must contain `<!-- HARNESS:BUNDLE -->` once, where the script
+  goes. Keep files under about 400 lines.
+- **Build and check** with the `harness` command, from the repository root:
+  - `harness build`: bundles `src/` into `dist/index.html`.
+  - `harness check`: builds, then runs the generic checks, the current
+    task's locked checks and the regression views of accepted tasks. Ends
+    with `RESULT: PASS` or `RESULT: FAIL` and the reasons. Screenshots are
+    listed in its output: **look at them** (open the PNG files) to judge
+    what you've built; passing numbers are not enough.
+  - `harness check --view <name>`: only some views, for quick iteration
+    (never a pass).
+  - `harness check --draft <file>`: try checks before they are locked (plan
+    step).
+  - `harness time`: how much of this session's time is used.
+- **Don't run git commands that change anything** (no commit, reset,
+  checkout, stash). The runner commits. Read-only git (`git log`,
+  `git diff`, `git show`) is fine.
+- **Only change the files your session's prompt allows.** The runner reverts
+  every other change when the session ends. `DESIGN.md`, `project.json`,
+  `AGENTS.md`, `run/` and locked checks can never be changed.
+- Throwaway files (experiments, test scripts, notes to yourself) go in
+  `scratch/`. It is never committed and survives between sessions.
+
+## References (read-only, local)
+
+- three.js {{THREE_TAG}}: `{{REFS}}/three/` (see its `README.md`). The API
+  reference is one Markdown file per class in `docs/api/`; search it with
+  `grep`. The official example pages in `examples/` show working code for
+  most features. Your knowledge of three.js may come from older versions:
+  when an API doesn't behave as you expect, check the reference for this
+  version rather than guessing.
+- The machine profile: `{{MACHINE}}`. **Read it before writing rendering
+  code**: it lists driver quirks (some texture formats silently read as
+  zero here) and the colour-space and tone-mapping defaults of this
+  three.js version.
+
+## The test contract
+
+The demo must provide, on `window.__demo`:
+
+- `ready`: set to `true` after the first frame has been drawn.
+- `frame`: a counter increased by one every rendered frame.
+- `step(seconds)`: advance the simulation (animation, physics, camera
+  movement, anything time-based) by that many seconds. The harness calls it
+  with small steps (1/60 s).
+
+The harness always opens the page with `harness=1` in the URL. **Under
+`harness=1`, simulated time must move only through `step()`**: keep
+rendering every frame (with `requestAnimationFrame`), but don't advance
+anything by real time. Without `harness=1`, the demo runs normally in real
+time. This makes screenshots repeatable.
+
+Everything else on `window.__demo` is yours: add whatever your checks need
+to read (positions, settings, counts). URL parameters are yours too (for
+example to place the camera for a check); define them and document them in
+`approach.md`.
+
+The generic checks, which apply to every task: the demo starts within
+{{STARTUP}} s, its default view (no parameters other than `harness=1`) is not
+blank, the median frame time is at most {{FRAME_MS}} ms at 1920x1200, there
+are no console errors, and the page loads nothing from the network.
+
+## Checks: tasks/<id>/checks.json
+
+Each task's checks are written in its plan step, tried with
+`harness check --draft`, then **locked** by the runner: after that they
+can't be changed. Checks are declarative:
+
+```json
+{
+  "views": [
+    {
+      "name": "valley-noon",
+      "query": "cam=valley&time=12",
+      "actions": [ {"down": "KeyW"}, {"step": 3}, {"up": "KeyW"} ],
+      "probes":  [ {"label": "camera moved forward", "js": "window.__demo.camera().z", "max": -10} ],
+      "pixels":  [ {"label": "sky at the top is blue", "x": 0.5, "y": 0.05, "rgb": [90, 140, 220], "tolerance": 40} ],
+      "regions": [ {"label": "ground is drawn and textured", "x0": 0, "y0": 0.6, "x1": 1, "y1": 1,
+                    "minTexture": 0.05, "minDiff": [[0, 2, 0]]} ],
+      "frameTime": true,
+      "keep": true
+    }
+  ]
+}
+```
+
+- **Views**: 1 to 8. `name`: lower-case letters, digits, hyphens. `query`:
+  URL parameters (yours). Views are 1280x720, or 1920x1200 with
+  `frameTime`.
+- **Actions**, in order, one key each: `{"step": seconds}` (simulated time),
+  `{"down": "KeyW"}` / `{"up": "KeyW"}` (hold and release a key; held keys
+  stay down across later steps), `{"press": "Space"}`, `{"js": "code"}`,
+  `{"move": [x, y]}`, `{"click": [x, y]}`, `{"drag": [[x0, y0], [x1, y1]]}`,
+  `{"wait": ms}` (real time, only for loading). Key names are
+  KeyboardEvent codes: `KeyA`, `Digit1`, `Space`, `ArrowLeft`, `ShiftLeft`.
+- **Probes**: a JavaScript expression evaluated in the page after the
+  actions, with `min` and/or `max` (numbers), `"truthy": true`, or
+  `"equals": <JSON value>`.
+- **Pixels**: the colour around a point (`x`, `y` are fractions of the
+  screen from the top left), as `rgb` (or `rgbJs`: JavaScript returning
+  `[r, g, b]`), with a per-channel `tolerance`.
+- **Regions**: a rectangle (`x0`, `y0`, `x1`, `y1`, fractions) with any of:
+  `minTexture` / `maxTexture` (mean brightness difference between
+  neighbouring pixels: a missing or flat surface scores near 0, detailed
+  surfaces 0.1 and up), `meanMin` / `meanMax` (`[r, g, b]`, `null` for no
+  limit), `minDiff` (list of `[a, b, min]`: mean channel a minus channel b,
+  with 0 red, 1 green, 2 blue, is at least min), `maxHoles` (count of
+  magenta pixels; useful if your demo has a debug mode that paints gaps
+  magenta), `maxDxOverDy` (horizontal over vertical pixel difference; high
+  values mean vertical stripes).
+- `frameTime: true` measures the frame time at this view (median of three
+  runs) against the project's limit.
+- `keep: true` (at most 2 views per task) re-runs the view in every later
+  task's check, to catch regressions. Keep the views that best protect what
+  this task built.
+- Every view must measure something. Unknown fields are rejected.
+
+Writing good checks:
+
+- **Check what is drawn, not only what the JavaScript believes.** A
+  rendering task needs at least one pixel or region measure on the
+  screenshot itself; probes alone can pass while nothing is visible.
+- **Calibrate against reality.** Run `harness check --draft` on the
+  current build: you see every measured value. New features should fail
+  (they aren't built yet); regression views and the default view should
+  pass. Set thresholds from what the task should produce, with margin:
+  never so tight that a correct result can fail.
+- Prefer direction and range checks with wide margins over exact values.
+- Choose viewpoints that actually show the feature being checked.
+
+## worklist.md
+
+The plan of pending tasks, in a strict format the runner validates (an
+invalid edit is rolled back):
+
+```markdown
+# Worklist
+
+## t004: Height-field mesh for the ground
+
+Estimate: 2.5 h
+Depends on: t002, t003
+
+What the task does and how to tell it's done, in Markdown without
+headings, up to 300 words.
+```
+
+- File order is execution order: the first task runs next.
+- IDs are `t` plus three digits; split pieces add a letter (`t014a`). Never
+  reuse an ID; each prompt that may add tasks gives the next free number.
+- Estimates are in hours, 0.25 to 6. **Aim for 2 to 3 hours**: one visible
+  change or one technical step, with its own checks. Smaller tasks pass far
+  more often than big ones.
+- `Depends on:` is `none` or IDs that are done or listed higher up.
+- Nothing else may be in the file: no preamble, no finished tasks, no
+  status.
+
+## LESSONS.md
+
+Facts you have learnt about this project and this machine that a future
+session needs: what works, what doesn't and why, API surprises, useful
+scratch scripts. Every session reads it. Keep it under {{LESSONS_CAP}}
+characters (a longer file is rejected): prune what is no longer useful.
+**Facts only. Never write anything that lowers the bar** ("the checks are
+too strict, aim lower" is not a lesson).
+
+## questions.md
+
+Your questions to the project's owner. They are answered whenever the owner
+gets to them, possibly much later, so **never wait**: proceed on your
+default.
+
+```markdown
+# Questions
+
+## Q001: Short title
+
+Default: what you are doing meanwhile.
+Would change: what you'd do differently depending on the answer.
+Details, if needed.
+```
+
+Number questions in order. When an answer arrives (as a feedback note), the
+replanning session applies it and adds `Status: answered` to the question.
+
+## Time
+
+Sessions have time limits, and implementation is stopped after
+{{IMPL_HOURS}} hours. Run `harness time` to see how much is left. When
+`harness check` passes, the runner saves that state automatically, so later
+changes can't lose it; once it passes and the screenshots look right, finish
+up rather than polishing.

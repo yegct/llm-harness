@@ -1,0 +1,64 @@
+#!/usr/bin/env node
+// fake-opencode - stands in for "opencode run" when testing the harness.
+// It prints opencode-style JSON events and then does whatever the test asks:
+//
+//   FAKE_MODE=ok          answer and exit 0 (default)
+//   FAKE_MODE=sleep       sleep FAKE_SLEEP seconds (default 3600)
+//   FAKE_MODE=overflow    print "Context size has been exceeded" repeatedly
+//   FAKE_MODE=fail        exit 1 at once (like a wrong model name)
+//   FAKE_SCRIPT=file.mjs  import it and call its default export with
+//                         { args, message, cwd, prompt, files, model, emit, sh }
+//                         to act like a model (write files, run commands).
+
+import { readFileSync, existsSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { execSync } from 'node:child_process';
+import { pathToFileURL } from 'node:url';
+
+const args = process.argv.slice(2);
+if (args[0] !== 'run') { console.error('fake-opencode: only "run" is supported'); process.exit(2); }
+const files = [];
+let model = null;
+for (let i = 1; i < args.length; i++) {
+  if (args[i] === '-f') files.push(args[++i]);
+  else if (args[i] === '-m') model = args[++i];
+  else if (['--title', '--format', '--log-level'].includes(args[i])) i++;
+}
+const message = args[args.length - 1];
+const session = `ses_fake${process.pid}`;
+const emit = (type, part) => process.stdout.write(JSON.stringify({ type, timestamp: Date.now(), sessionID: session, part: { sessionID: session, type, ...part } }) + '\n');
+const step = (text) => {
+  emit('step_start', {});
+  if (text) emit('text', { text });
+  emit('step_finish', { reason: 'stop', cost: 0, tokens: { input: 1000, output: 50, reasoning: 0, cache: { read: 500, write: 0 } } });
+};
+
+// The prompt file the message points to, if any.
+const m = message.match(/Read (?:the file )?(\S+?\.md)\b/);
+const promptPath = m ? resolve(process.cwd(), m[1]) : null;
+const prompt = promptPath && existsSync(promptPath) ? readFileSync(promptPath, 'utf8') : '';
+
+const mode = process.env.FAKE_MODE || 'ok';
+if (process.env.FAKE_SCRIPT) {
+  const mod = await import(pathToFileURL(resolve(process.env.FAKE_SCRIPT)).href);
+  const sh = (c) => execSync(c, { cwd: process.cwd(), encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  try {
+    await mod.default({ args, message, cwd: process.cwd(), prompt, files, model, emit, step, sh });
+  } catch (e) {
+    step(`fake model error: ${e.message}`);
+    process.exit(1);
+  }
+  process.exit(0);
+}
+if (mode === 'fail') { console.error('Error: model not found: ' + model); process.exit(1); }
+if (mode === 'overflow') {
+  step('working');
+  for (let i = 0; i < 100; i++) { console.error('Error: Context size has been exceeded.'); await new Promise((r) => setTimeout(r, 300)); }
+  process.exit(1);
+}
+if (mode === 'sleep') {
+  step('thinking for a long time');
+  await new Promise((r) => setTimeout(r, Number(process.env.FAKE_SLEEP || 3600) * 1000));
+  process.exit(0);
+}
+step(`fake answer; ${files.length} file(s) attached; prompt ${prompt ? `${prompt.length} characters` : 'not found'}`);

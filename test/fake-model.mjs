@@ -1,0 +1,103 @@
+// fake-model.mjs - a scripted stand-in for the model, for end-to-end tests
+// of the runner (used through test/fake-opencode with FAKE_SCRIPT).
+//
+// Scenario:
+//   planning: t001 (cube page), t002, t003.
+//   t001 passes and is accepted; its replan adds t004.
+//   t002 passes but is sent back once, then accepted.
+//   t003 fails twice and is split into t003a and t003b; t003a passes;
+//   t003b fails twice, the rethink changes approach, it fails again: skipped.
+//   Final review round 1 adds t005; round 2 says done. Showcase: two views.
+import { readFileSync, writeFileSync, mkdirSync, existsSync, cpSync, appendFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const FIXTURE = new URL('../fixtures/hello/src', import.meta.url).pathname;
+const H = new URL('../bin/harness', import.meta.url).pathname;
+
+function block(id, title, deps = 'none', est = 2) {
+  return `## ${id}: ${title}\n\nEstimate: ${est} h\nDepends on: ${deps}\n\nMake window.__demo.${id} true and keep everything else working.\n`;
+}
+function checksFor(id) {
+  if (id === 't001') {
+    return { views: [{ name: 'spun', actions: [{ step: 2 }], probes: [{ label: 'cube turned 1 radian', js: 'window.__demo.rotation()', min: 0.99, max: 1.01 }],
+      regions: [{ label: 'cube drawn', x0: 0.45, y0: 0.4, x1: 0.55, y1: 0.6, meanMin: [60, null, null] }], keep: true }] };
+  }
+  return { views: [{ name: `has-${id}`, probes: [{ label: `${id} flag`, js: `window.__demo.${id} === true`, truthy: true }], keep: true }] };
+}
+
+export default async function ({ prompt, message, cwd, step, sh, files }) {
+  if (/READY/.test(message)) return step('READY');
+  if (/colour is the circle/.test(message)) return step(files.length ? 'circle=orange, background=blue' : 'I see no image');
+  const head = prompt.split('\n')[0];
+  const w = (rel, text) => { mkdirSync(join(cwd, rel, '..'), { recursive: true }); writeFileSync(join(cwd, rel), text); };
+  const count = (key) => { const f = join(cwd, 'scratch', `fake-${key}`); const n = existsSync(f) ? Number(readFileSync(f, 'utf8')) + 1 : 1; mkdirSync(join(cwd, 'scratch'), { recursive: true }); writeFileSync(f, String(n)); return n; };
+  let m;
+  if (/plan the project/.test(head)) {
+    w('approach.md', '# Approach\n\nA cube. Done means: every flag is set.\n');
+    w('worklist.md', `# Worklist\n\n${block('t001', 'Cube page')}\n${block('t002', 'Flag two', 't001')}\n${block('t003', 'Flag three', 't002', 4)}`);
+    w('questions.md', '# Questions\n\n## Q001: Cube colour\n\nDefault: normal colours.\nWould change: the material.\n');
+    return step('planned');
+  }
+  if ((m = head.match(/plan task (t\d{3}[a-e]?)/))) {
+    const id = m[1];
+    w(`tasks/${id}/plan.md`, `Plan for ${id}.\n`);
+    w(`tasks/${id}/checks.json`, JSON.stringify(checksFor(id), null, 2));
+    sh(`${H} check --draft tasks/${id}/checks.json || true`);
+    return step(`planned ${id}`);
+  }
+  if ((m = head.match(/implement task (t\d{3}[a-e]?) \(attempt (\d+)/))) {
+    const [, id, n] = m;
+    appendFileSync(join(cwd, `tasks/${id}/attempt-log.md`), `- attempt ${n}: started\n`);
+    const fail = (id === 't003') || (id === 't003b');
+    if (id === 't001') { cpSync(FIXTURE, join(cwd, 'src'), { recursive: true }); }
+    else if (!fail) appendFileSync(join(cwd, 'src/main.js'), `\nwindow.__demo.${id} = true;\n`);
+    else appendFileSync(join(cwd, 'src/main.js'), `\n// ${id} attempt ${n}: not working\n`);
+    const out = sh(`${H} check || true`);
+    if (!fail) w(`tasks/${id}/changes.md`, `Set the ${id} flag.\n`);
+    if (id === 't002' && n === '2') writeFileSync(join(cwd, 'LESSONS.md'), '# Lessons\n\n- Flags live on window.__demo.\n');
+    return step(`implemented ${id}: ${out.split('\n').filter((l) => l.startsWith('RESULT')).join(' ')}`);
+  }
+  if ((m = head.match(/judge task (t\d{3}[a-e]?)/))) {
+    const id = m[1];
+    const sendBack = id === 't002' && /-verdict-1$/.test(cwd);
+    w('verdict.md', sendBack ? 'Verdict: send back\n\nThe flag is set but the cube looks too small.\n' : `Verdict: accept\n\nLooks right (${files.length} screenshots).\n`);
+    return step('judged');
+  }
+  if ((m = head.match(/replan after task (t\d{3}[a-e]?)/))) {
+    const id = m[1];
+    const next = prompt.match(/the next free ID is\s+\*\*(t\d{3})\*\*/)[1];
+    if (id === 't001') {
+      const wl = readFileSync(join(cwd, 'worklist.md'), 'utf8');
+      w('worklist.md', `${wl.trimEnd()}\n\n${block(next, 'Follow-up flag', 'none', 1)}`);
+    }
+    w(`tasks/${id}/replan.md`, `Replanned after ${id}.\n`);
+    return step('replanned');
+  }
+  if ((m = head.match(/split task (t\d{3})/))) {
+    const id = m[1];
+    const wl = readFileSync(join(cwd, 'worklist.md'), 'utf8');
+    const rest = wl.split(/^(?=## )/m).filter((b) => b.startsWith('## ') && !b.startsWith(`## ${id}:`)).join('\n');
+    w('worklist.md', `# Worklist\n\n${block(`${id}a`, 'Piece a', 'none', 1)}\n${block(`${id}b`, 'Piece b', `${id}a`, 1)}\n${rest}`);
+    w(`tasks/${id}/split.md`, 'Too big.\n');
+    return step('split');
+  }
+  if ((m = head.match(/rethink task (t\d{3}[a-e]?)/))) {
+    w(`tasks/${m[1]}/rethink.md`, 'Decision: change approach\n\nTry harder.\n');
+    return step('rethought');
+  }
+  if ((m = head.match(/final review \(round (\d)/))) {
+    const round = m[1];
+    const next = prompt.match(/starting at ID\s+\*\*(t\d{3})\*\*/)[1];
+    if (round === '1') {
+      w('final-review.md', 'Result: more work\n\nOne more flag.\n');
+      w('worklist.md', `# Worklist\n\n${block(next, 'Last flag', 'none', 1)}`);
+    } else w('final-review.md', 'Result: done\n\nAll there.\n');
+    return step(`final review ${round}`);
+  }
+  if (/# Session: showcase/.test(head)) {
+    w('showcase/views.json', JSON.stringify({ views: [{ name: 'overview' }, { name: 'turned', actions: [{ step: 1 }] }] }));
+    w('showcase/notes.md', '- overview: the cube\n- turned: after a second\n');
+    return step('showcase');
+  }
+  return step(`fake model: unknown session: ${head}`);
+}
