@@ -27,7 +27,7 @@ For the person running a project (from the project's root folder):
   run --model M [options]   run the project (see README.md; options: --machine NAME,
                             --pause-after-planning, --budget-hours N, --branch NAME,
                             --new, --skip-preflight)
-  discuss --model M         discuss DESIGN.md with the model before the run
+  discuss                   discuss DESIGN.md with the model before the run
   preflight --model M       check the model server, opencode, image input and the GPU
 
 For the model (and the runner):

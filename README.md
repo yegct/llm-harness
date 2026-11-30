@@ -34,78 +34,91 @@ that it can't read your home folder: `vibe$ ls ~you` should be refused.
 
 ### 2. Node
 
-The harness needs Node 22 or later on the `PATH` for both you and `vibe`.
-If you don't have one in a shared place yet, install the official tarball
-in `/opt/node` (as `condor` has its own in `~condor/.local/node`):
+The harness needs Node 22 or later on the `PATH` of every user. Copy
+`condor`'s Node (tested with Playwright in run 1) to a shared place; your
+own Node (for example through nvm) is unaffected:
 
 ```bash
-you$ sudo mkdir -p /opt/node && sudo tar -xJf node-v*-linux-x64.tar.xz -C /opt/node --strip-components=1
+you$ sudo cp -a /home/condor/.local/node /opt/node && sudo chown -R root:root /opt/node
 you$ echo 'export PATH=/opt/node/bin:$PATH' | sudo tee /etc/profile.d/node.sh
 ```
 
-Log out and in (or `source /etc/profile.d/node.sh`), then `node --version`.
+Check: `sudo -iu vibe node --version`.
 
 ### 3. Install the harness (read-only to `vibe`)
 
 The harness lives in `/opt/llm-harness`, owned by you, readable by
 everyone, writable only by you. That's what stops the model from editing
-its own checks, prompts or runner.
+its own checks, prompts or runner. Use the shared Node for the install, so
+it matches what `vibe` runs:
 
 ```bash
 you$ sudo mkdir -p /opt/llm-harness && sudo chown "$USER": /opt/llm-harness
-you$ git clone <your harness repository> /opt/llm-harness
-you$ cd /opt/llm-harness && npm ci
+you$ git clone <your harness repository> /opt/llm-harness     # or unpack a tarball and git init
+you$ cd /opt/llm-harness && export PATH=/opt/node/bin:$PATH
+you$ npm ci
 you$ PLAYWRIGHT_BROWSERS_PATH=/opt/llm-harness/browsers npx playwright install chromium
 you$ tools/install-refs.sh               # three.js r187 docs and examples, checked against three.lock
 you$ chmod -R go-w /opt/llm-harness
 you$ sudo ln -sf /opt/llm-harness/bin/harness /usr/local/bin/harness
+you$ sudo git config --system --add safe.directory /opt/llm-harness
 ```
 
-Check as `vibe`: `vibe$ harness version` prints the harness commit and
-`three.js r187`, and `vibe$ touch /opt/llm-harness/x` is refused.
+The last line lets other users read the harness's commit (git otherwise
+refuses a repository owned by someone else). Check as `vibe`:
+`sudo -iu vibe harness version` prints the commit and `three.js r187`, and
+`sudo -iu vibe touch /opt/llm-harness/x` is refused. Then run the check
+engine's tests on the GPU (about three minutes; "14 passed, 0 failed"):
+`sudo -iu vibe /opt/llm-harness/test/check-engine.sh`.
 
-**Updating the harness** later: as yourself, `git pull`, then `npm ci` and
-`tools/install-refs.sh` if `package.json` or `three.lock` changed. Don't
-update in the middle of a run; between runs is fine. Each run records the
-harness commit it used.
+**Updating the harness** later: as yourself, `git pull` (or `git am` a
+patch), then `npm ci` and `tools/install-refs.sh` if `package.json` or
+`three.lock` changed. Don't update in the middle of a run; between runs is
+fine. Each run records the harness commit it used.
 
 ### 4. opencode for `vibe`
 
-Install the same opencode version as `condor` (v2.3.2), then start from
-`condor`'s working configuration, which already has the tested v2 format,
-the llama-swap provider, image input and the 150,000 context limit:
+opencode is a single binary. Put one copy in a shared, root-owned folder,
+so `vibe` can run it but not update it (it stays the version runs were
+tested with), and start from `condor`'s configuration, which has the tested
+v2 format, the llama-swap provider, image input and the 150,000 context
+limit. The key is a separate file the configuration refers to:
 
 ```bash
-you$ sudo -iu vibe npm install -g @opencode/cli@2.3.2       # or however condor's was installed
-you$ sudo install -o vibe -g vibe -m 600 -D ~condor/.config/opencode/opencode.json ~vibe/.config/opencode/opencode.json
+you$ sudo mkdir -p /opt/opencode/bin
+you$ sudo install -o root -g root -m 755 /home/condor/.opencode/bin/opencode /opt/opencode/bin/opencode
+you$ echo 'export PATH=/opt/opencode/bin:$PATH' | sudo tee /etc/profile.d/opencode.sh
+you$ sudo install -o vibe -g vibe -m 700 -d /home/vibe/.config/opencode
+you$ sudo install -o vibe -g vibe -m 600 /home/condor/.config/opencode/opencode.json /home/vibe/.config/opencode/
+you$ sudo install -o vibe -g vibe -m 600 /home/condor/.config/opencode/llama-swap.key /home/vibe/.config/opencode/
 ```
 
-Then, in `vibe`'s copy, check and adjust:
+Then two changes to `vibe`'s `opencode.json`: `"autoupdate": false`, and,
+at the **end** of the `permissions` list (later rules override earlier
+ones), a rule that lets sessions read the harness, which every session
+needs (the agent guide points the model at the three.js reference and the
+machine profile there), while every other directory outside the project
+stays denied:
 
-- **Image input** is declared for every model you'll use (without it,
-  opencode silently drops the screenshots the reviewer needs).
-- **Context limit** 150,000 for Qwen3.8-27B (server `n_ctx` 262,144). Other
-  models: well under the server's context, since screenshots are
-  undercounted.
-- **Permissions**: everything allowed except `webfetch` and `websearch`.
-  `external_directory` stays denied, **except reading `/opt/llm-harness/`**,
-  which every session needs (the agent guide points the model at the three.js
-  reference and the machine profile there). Add an allow rule for that path
-  in the permissions rule list.
-- `autoupdate` off, so opencode doesn't change under a run.
+```json
+{ "action": "external_directory", "resource": "/opt/llm-harness/**", "effect": "allow" }
+```
 
-Credentials for llama-swap, as for `condor`, in `~vibe/.llm-credentials`
-(mode 600), loaded from `~vibe/.bashrc`. Optionally add the server's
-address there too, so the preflight can measure its speed and context
-size directly:
+Check: in a scratch folder, `opencode run --standalone -m <model>` asking
+the model to read `/opt/llm-harness/refs/three/README.md` (allowed) and
+`/etc/hostname` (refused) with its file-reading tool.
+
+Optionally, the server's address and key in `vibe`'s `~/.bashrc`, so the
+preflight can also measure the server's speed and context size directly:
 
 ```bash
-export HARNESS_LLM_URL=http://<strix-halo>:<port>/v1     # OpenAI-compatible base URL
-export HARNESS_LLM_KEY=<the llama-swap key>
+export HARNESS_LLM_URL=http://llm-server:8080/v1
+export HARNESS_LLM_KEY="$(cat ~/.config/opencode/llama-swap.key)"
 ```
 
-Check: `vibe$ cd /tmp && harness preflight --model aillm/qwen3.8-27b-coder`
-ends with `PREFLIGHT PASSED`.
+Check: `vibe$ cd ~/scratch && harness preflight --model aillm/qwen3.8-27b-coder`
+ends with `PREFLIGHT PASSED` (on 2026-11-30: 370 prompt and 20.5
+generated tokens per second, context 150,000 of 262,144).
 
 ### 5. NAS: one directory for all project repositories
 
@@ -120,21 +133,22 @@ nas$ command -v git-receive-pack git-upload-pack       # note the folder
 ```
 
 Copy `tools/nas-git-llm-projects` from the harness to `~/bin/` on the NAS
-and `chmod 755` it. If the folder printed above isn't `/usr/bin` or
+(`scp -O`, since Synology may have SFTP off) and `chmod 755` it. If the folder printed above isn't `/usr/bin` or
 `/usr/local/bin`, add it to the script's `PATH=` line.
 
 On the laptop, a key for `vibe`:
 
 ```bash
-vibe$ ssh-keygen -t ed25519 -N "" -C "vibe@laptop (llm-projects)" -f ~/.ssh/llm_projects
+vibe$ mkdir -p -m 700 ~/.ssh
+vibe$ ssh-keygen -q -t ed25519 -N "" -C "vibe@laptop-linux (llm-projects)" -f ~/.ssh/llm_projects
 vibe$ cat >> ~/.ssh/config <<'EOF'
 Host vibe-git
-    HostName <nas>
-    User <your NAS user>
-    IdentityFile ~/.ssh/llm_projects
-    IdentitiesOnly yes
+  Hostname 192.168.1.7
+  User chris
+  IdentityFile ~/.ssh/llm_projects
+  IdentitiesOnly yes
 EOF
-vibe$ chmod 600 ~/.ssh/config && ssh-keyscan -H <nas> >> ~/.ssh/known_hosts
+vibe$ chmod 600 ~/.ssh/config && ssh-keyscan -H 192.168.1.7 >> ~/.ssh/known_hosts
 vibe$ cat ~/.ssh/llm_projects.pub
 ```
 
@@ -143,7 +157,7 @@ with the restriction in front (`echo ~/bin/nas-git-llm-projects` on the NAS
 shows the full path):
 
 ```
-command="/volume1/homes/<you>/bin/nas-git-llm-projects",no-port-forwarding,no-X11-forwarding,no-agent-forwarding,no-pty ssh-ed25519 AAAA... vibe@laptop (llm-projects)
+command="/var/services/homes/chris/bin/nas-git-llm-projects",no-port-forwarding,no-X11-forwarding,no-agent-forwarding,no-pty ssh-ed25519 AAAA... vibe@laptop-linux (llm-projects)
 ```
 
 Git identity for the runner's commits:
@@ -196,14 +210,17 @@ vibe$ git push -u origin main
 ### Optional: discuss the design first
 
 ```bash
-vibe$ harness discuss --model aillm/qwen3.8-27b-coder
+vibe$ harness discuss
 ```
 
-opencode starts interactively in the project. Paste the first message the
-command shows; the model has read `DESIGN.md` and asks you about anything
-unclear, one question at a time. It writes no code. When you're done, ask
-it to write `discussion.md`, then quit opencode: only `discussion.md` is
-kept and committed to `main`, and the planning session reads it.
+opencode starts interactively in the project and sends the model its
+instructions as the first message. Interactive opencode uses the `model` in
+`vibe`'s opencode configuration (Qwen3.8-27B); to discuss with another
+model, switch in opencode's model picker first. The model reads `DESIGN.md`
+and asks you about anything unclear, one question at a time. It writes no
+code. When you're done, ask it to write `discussion.md`, then quit
+opencode: only `discussion.md` is kept and committed to `main`, and the
+planning session reads it.
 
 ### Start a run
 
