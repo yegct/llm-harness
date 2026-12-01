@@ -51,7 +51,14 @@ export default async function ({ prompt, message, cwd, step, sh }) {
     w(`tasks/${id}/changes.md`, 'flag\n');
     return step(`implemented ${id}`);
   }
-  if (/judge task/.test(head)) { w('verdict.md', 'Verdict: accept\n'); return step('ok'); }
+  if (/judge task/.test(head)) {
+    // t003's first review is slow, so the test can interrupt the runner during it.
+    if (/judge task t003/.test(head) && /-verdict-1$/.test(cwd) && !existsSync('/tmp/.fake2-t003-review-' + process.env.E2E_RUN_ID)) {
+      writeFileSync('/tmp/.fake2-t003-review-' + process.env.E2E_RUN_ID, '1');
+      await new Promise((r) => setTimeout(r, 12000));
+    }
+    w('verdict.md', 'Verdict: accept\n'); return step('ok');
+  }
   if ((m = head.match(/replan after task (t\d{3}[a-e]?)/))) { w(`tasks/${m[1]}/replan.md`, 'ok\n'); return step('replanned'); }
   if ((m = head.match(/split task (t\d{3})/))) {
     const id = m[1];

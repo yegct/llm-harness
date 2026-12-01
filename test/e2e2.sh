@@ -11,18 +11,25 @@ git init -q -b main; git config user.name tester; git config user.email tester@l
 printf '# Flags\n' > DESIGN.md
 git add -A && git commit -qm Design && git remote add origin "$W/origin2.git" && git push -q -u origin main 2>/dev/null
 export OPENCODE="$HROOT/test/fake-opencode" FAKE_SCRIPT="$HROOT/test/fake-model2.mjs" HARNESS_FAST_PERF=1 HARNESS_LIMITS="implement=0.25,plan=0.25"
+export E2E_RUN_ID=$$
 run() { "$HROOT/bin/harness" run --model fake/model --skip-preflight "$@"; echo "runner exit: $?"; }
-echo "=== first run (stops on the stop note, or is interrupted)"
-run &
-RP=$!
-# Interrupt during t004's slow first attempt.
-for i in $(seq 1 600); do grep -q 't004 implement-1: session started' logs/runner.log 2>/dev/null && break; sleep 1; done
-sleep 3; pkill -INT -f 'harness run --model fake/model'; wait $RP
+# Start the runner and interrupt it (Ctrl-C) once a given line appears in its log.
+run_and_interrupt() {
+  local marker="$1" before; before=$(grep -c "$marker" logs/runner.log 2>/dev/null || true)
+  run & local rp=$!
+  for i in $(seq 1 600); do [ "$(grep -c "$marker" logs/runner.log 2>/dev/null || echo 0)" -gt "${before:-0}" ] && break; sleep 1; done
+  sleep 3; pkill -INT -f 'harness run --model fake/model'; wait $rp
+}
+echo "=== first run: interrupted during t003's review"
+run_and_interrupt 't003 verdict-1: session started'
 echo "=== status after interrupt"; git status --short | head; git log --oneline -1
-echo "=== second run (resumes)"
+echo "=== second run: resumes at the review; interrupted during t004's slow first attempt"
+run_and_interrupt 't004 implement-1: session started'
+echo "=== third run (resumes; stops on the stop note)"
 run
-echo "=== third run (after the stop note)"
+echo "=== fourth run (after the stop note)"
 run
+rm -f /tmp/.fake2-t003-review-$$
 fails=0
 expect() { if eval "$2"; then echo "ok   $1"; else echo "FAIL $1"; fails=$((fails + 1)); fi; }
 expect "design document untouched" "[ \"\$(cat DESIGN.md)\" = '# Flags' ]"
@@ -33,5 +40,6 @@ expect "rewound, archive pushed" "grep -qP '\trewound\t' run/state.tsv && git -C
 expect "stopped by the note, then finished" "grep -qP '\tstopped\t' run/state.tsv && grep -qP '\tfinished\t' run/state.tsv"
 expect "t004's timed-out plan salvaged" "grep -qP 't004\tplan-salvaged' run/state.tsv && grep -q 'Written by the runner' tasks/t004/plan.md"
 expect "oversized LESSONS.md rejected, and replanning told" "grep -qP '\tlessons-rejected\t' run/state.tsv && grep -q 'were discarded for being over the limit' logs/t004/replan-prompt.md"
+expect "resumed at t003's review instead of redoing it" "grep -q 't003: attempt 1 passed its checks before the restart; reviewing it now' logs/runner.log && [ \$(grep -c 't003 implement-1: session started' logs/runner.log) -eq 2 ]"
 expect "pushed" "[ \"\$(git rev-parse HEAD)\" = \"\$(git -C $W/origin2.git rev-parse model/run-1)\" ]"
 echo "e2e2: $fails failure(s)"
