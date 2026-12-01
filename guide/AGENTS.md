@@ -147,12 +147,12 @@ can't be changed. Checks are declarative:
   this task built.
 - Every view must measure something. Unknown fields are rejected.
 
-**Keep views that stay valid as the project grows.** A kept view is
-re-run in every later task, so make it measure what this task built in a
-way later work won't disturb: use URL parameters to set up exactly what it
-needs (for example hide on-screen panels or switch off features added
-later, if your demo supports that), and measure the thing itself rather
-than incidental details such as a placeholder.
+**Kept views.** A kept view is re-run in every later task. Make it measure
+the thing this task built, rather than incidental details such as a
+placeholder, and set up what it needs with URL parameters where your demo
+has them. **Don't try to predict or test what later tasks will do**: when
+a later task deliberately changes what a kept view measures, that task
+retires the view (below).
 
 **Retiring an earlier kept view.** When a task deliberately changes what an
 earlier task's kept view measures (it replaces a placeholder, or puts

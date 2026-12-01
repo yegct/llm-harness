@@ -26,8 +26,10 @@ export default async function ({ prompt, message, cwd, step, sh }) {
     return step('planned');
   }
   if ((m = head.match(/plan task (t\d{3}[a-e]?)/))) {
-    w(`tasks/${m[1]}/plan.md`, 'plan\n');
     w(`tasks/${m[1]}/checks.json`, JSON.stringify(checksFor(m[1])));
+    // t004's planner writes valid checks, then runs out of time before plan.md.
+    if (m[1] === 't004' && once('t004-slow-plan')) { await new Promise((r) => setTimeout(r, 30000)); return step('still thinking'); }
+    w(`tasks/${m[1]}/plan.md`, 'plan\n');
     return step('planned task');
   }
   if ((m = head.match(/implement task (t\d{3}[a-e]?)/))) {

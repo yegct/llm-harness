@@ -10,7 +10,7 @@ mkdir -p "$W/proj2" && cd "$W/proj2"
 git init -q -b main; git config user.name tester; git config user.email tester@localhost
 printf '# Flags\n' > DESIGN.md
 git add -A && git commit -qm Design && git remote add origin "$W/origin2.git" && git push -q -u origin main 2>/dev/null
-export OPENCODE="$HROOT/test/fake-opencode" FAKE_SCRIPT="$HROOT/test/fake-model2.mjs" HARNESS_FAST_PERF=1 HARNESS_LIMITS="implement=0.25"
+export OPENCODE="$HROOT/test/fake-opencode" FAKE_SCRIPT="$HROOT/test/fake-model2.mjs" HARNESS_FAST_PERF=1 HARNESS_LIMITS="implement=0.25,plan=0.25"
 run() { "$HROOT/bin/harness" run --model fake/model --skip-preflight "$@"; echo "runner exit: $?"; }
 echo "=== first run (stops on the stop note, or is interrupted)"
 run &
@@ -31,5 +31,6 @@ expect "t001 accepted from the banked state" "grep -q 't001.attempt-ended.n=1;re
 expect "t002 timed out and was split at once" "grep -qP 't002\tsplit' run/state.tsv"
 expect "rewound, archive pushed" "grep -qP '\trewound\t' run/state.tsv && git -C $W/origin2.git rev-parse -q --verify model/run-1-archive-1 >/dev/null"
 expect "stopped by the note, then finished" "grep -qP '\tstopped\t' run/state.tsv && grep -qP '\tfinished\t' run/state.tsv"
+expect "t004's timed-out plan salvaged" "grep -qP 't004\tplan-salvaged' run/state.tsv && grep -q 'Written by the runner' tasks/t004/plan.md"
 expect "pushed" "[ \"\$(git rev-parse HEAD)\" = \"\$(git -C $W/origin2.git rev-parse model/run-1)\" ]"
 echo "e2e2: $fails failure(s)"
