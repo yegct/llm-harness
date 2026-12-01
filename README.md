@@ -105,13 +105,39 @@ the model doesn't build copies of the checker):
 { "action": "external_directory", "resource": "/opt/llm-harness/machines/**", "effect": "allow" }
 ```
 
+Also at the end of the list, rules that keep sessions out of `archive/`,
+where earlier runs' logs, scratch files and builds are kept (a run must
+work from the design document, not from an earlier run's code):
+
+```json
+{ "action": "read", "resource": "archive", "effect": "deny" },
+{ "action": "read", "resource": "archive/*", "effect": "deny" },
+{ "action": "glob", "resource": "*archive*", "effect": "deny" },
+{ "action": "shell", "resource": "*archive*", "effect": "deny" }
+```
+
+To add all four without opening an editor (as `vibe`; it prints nothing):
+
+```bash
+vibe$ cp ~/.config/opencode/opencode.json ~/.config/opencode/opencode.json.bak
+vibe$ node -e 'const fs=require("fs"),f=process.env.HOME+"/.config/opencode/opencode.json";const c=JSON.parse(fs.readFileSync(f,"utf8"));c.permissions.push({action:"read",resource:"archive",effect:"deny"},{action:"read",resource:"archive/*",effect:"deny"},{action:"glob",resource:"*archive*",effect:"deny"},{action:"shell",resource:"*archive*",effect:"deny"});fs.writeFileSync(f,JSON.stringify(c,null,2)+"\n")'
+```
+
+(In `*archive*`, `*` matches anything, including `/`. The shell rule
+matches only the command's text, so `ls arch*` still works; the runner also
+locks `archive/` with mode 000, and records any session that reaches for
+earlier runs in the run report.)
+
 This governs opencode's file tools; the model's shell can still read
 world-readable files, so it is a strong nudge rather than a wall.
 
 Check: in a scratch folder, `opencode run --standalone -m <model>` asking
 the model to read `/opt/llm-harness/refs/three/README.md` and the machine
 profile (allowed), and `/opt/llm-harness/lib/build.mjs` and `/etc/hostname`
-(refused), with its file-reading tool.
+(refused), with its file-reading tool. For the archive rules, in a folder
+with an `archive/` subfolder: reading a file in it, globbing `archive/**`,
+`ls archive` and `head archive/...` in the shell are all refused (tested
+2026-12-01 with opencode v2.4.3).
 
 Optionally, the server's address and key in `vibe`'s `~/.bashrc`, so the
 preflight can also measure the server's speed and context size directly:
@@ -284,7 +310,9 @@ lines. When a run finishes, its `logs/`, `scratch/` and `dist/` (and any inbox
 notes it never read) move to `archive/<branch>/` (the slash a dash), e.g.
 `archive/qwen3.8-27b-coder-run-2/logs/t004/implement-1.log`, so the next run
 starts clean. A new run also archives anything an unfinished run left behind
-before it starts.
+before it starts. `archive/` is **locked** (mode 000) so the model can't
+stumble on earlier runs' work; to look inside, as `vibe`: `chmod 700 archive`
+(the runner locks it again when it next starts or archives).
 
 **Status**: `run/status.md`, rewritten at every task boundary: tasks done,
 skipped and pending, time used against the budget, growth, and the model's
@@ -386,6 +414,12 @@ its **showcase** views, the runner makes the final build and writes the
   `inbox/`, `logs/`, `scratch/` (the model's throwaway files, check output),
   `dist/` (intermediate builds), `archive/` (earlier runs' logs, scratch and
   builds).
+- **Earlier runs are hidden from each run**: when a run starts or resumes,
+  the runner removes other runs' branches and tags from the project's local
+  repository (only those the NAS has, so nothing is lost), limits fetching
+  to `main`, and empties the reflog. So `git log --all` and `git reflog`
+  show only `main` and the current run. Everything stays on the NAS. A new
+  run needs the NAS reachable, to choose its number.
 - To look at a run from your own account, clone from the NAS with your own
   key: `you$ git clone <nas>:git/llm-projects/andes-condor.git`.
 
@@ -426,5 +460,6 @@ test/                  tests, including a fake opencode and scripted fake models
 Tests (no model needed; with software rendering outside the laptop, set
 `HARNESS_MACHINE_FILE`, `HARNESS_CHROME_PATH` and `HARNESS_ALLOW_SOFTWARE=1`):
 `test/check-engine.sh`, `node test/worklist.test.mjs`,
-`node test/mechanics.test.mjs`, `node test/session.test.mjs`, and the
+`node test/mechanics.test.mjs`, `node test/session.test.mjs`,
+`node --test test/offlimits.test.mjs`, and the
 end-to-end runs `test/e2e.sh` and `test/e2e2.sh`.

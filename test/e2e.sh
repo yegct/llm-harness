@@ -5,7 +5,7 @@
 set -uo pipefail
 HROOT="$(cd "$(dirname "$0")/.." && pwd)"
 W="${E2E_DIR:-$(mktemp -d)}"
-rm -rf "$W/proj" "$W/origin.git"
+chmod -R u+rwx "$W/proj" 2>/dev/null; rm -rf "$W/proj" "$W/origin.git"
 git init -q --bare "$W/origin.git"
 mkdir -p "$W/proj" && cd "$W/proj"
 git init -q -b main
@@ -24,6 +24,8 @@ for i in $(seq 1 900); do grep -q 'paused.*reason=growth' run/state.tsv 2>/dev/n
 printf 'continue\n' > inbox/03-continue.md; touch -d '-2 minutes' inbox/03-continue.md
 wait $RP
 echo "runner exit: $?"
+# archive/ is locked (mode 000); open it to check what's inside.
+archmode=$(stat -c %a archive 2>/dev/null); chmod 700 archive 2>/dev/null
 # Expected outcome.
 fails=0
 expect() { if eval "$2"; then echo "ok   $1"; else echo "FAIL $1"; fails=$((fails + 1)); fi; }
@@ -41,10 +43,17 @@ expect "verdict saw the retirement" "grep -q 'retired earlier checks' archive/mo
 expect "report: total task times and harness version" "grep -q 'Actual, all sessions' run/report.md && grep -q 'actual in all sessions' run/report.md && grep -q -- '- Harness: .* (from the start)' run/report.md"
 expect "replanning sees total task times" "grep -q 'Actual, all sessions' archive/model-run-1/logs/t002/replan-prompt.md"
 expect "run's logs and scratch archived at the end" "[ -d archive/model-run-1/logs/t001 ] && [ -d archive/model-run-1/scratch ] && [ ! -e logs ] && [ ! -e scratch ] && grep -q 'Archiving logs/' archive/model-run-1/logs/runner.log"
+expect "archive locked at the end" "[ \"$archmode\" = 0 ]"
 expect "pushed" "[ \"\$(git rev-parse HEAD)\" = \"\$(git -C $W/origin.git rev-parse model/run-1)\" ]"
 # The start-of-run safety net: leftovers from an unfinished run are archived
 # before a new run starts (this new run fails at once: FAKE_MODE=fail).
 mkdir -p scratch && touch scratch/leftover && printf 'about: general\nfor the new run\n' > inbox/fresh.md
 OPENCODE="$HROOT/test/fake-opencode" FAKE_SCRIPT= FAKE_MODE=fail "$HROOT/bin/harness" run --model fake/model --skip-preflight --new > /dev/null 2>&1
+archmode=$(stat -c %a archive 2>/dev/null); chmod 700 archive 2>/dev/null
 expect "leftovers archived before a new run, notes kept for it" "[ -e archive/model-run-1-2/scratch/leftover ] && [ -e inbox/fresh.md ] && [ ! -e archive/model-run-1-2/inbox ]"
+expect "archive locked again" "[ \"$archmode\" = 0 ]"
+expect "new run numbered from the NAS: model/run-2" "[ \"\$(git rev-parse --abbrev-ref HEAD)\" = model/run-2 ]"
+expect "run 1 gone from the local repository, still on the NAS" "! git rev-parse -q --verify refs/heads/model/run-1 >/dev/null && [ -z \"\$(git tag -l 'model/run-1/*')\" ] && git -C $W/origin.git rev-parse -q --verify model/run-1 >/dev/null"
+expect "run 1 not reachable through git log --all or the reflog" "! git log --all --format=%s | grep -q 'Run finished' && ! git reflog --all --format=%s | grep -q 'Run finished'"
+expect "fetching limited to main" "[ \"\$(git config --get-all remote.origin.fetch)\" = '+refs/heads/main:refs/remotes/origin/main' ] && [ \"\$(git config remote.origin.tagOpt)\" = --no-tags ]"
 echo "e2e: $fails failure(s)"

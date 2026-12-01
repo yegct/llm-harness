@@ -4,7 +4,7 @@
 set -uo pipefail
 HROOT="$(cd "$(dirname "$0")/.." && pwd)"
 W="${E2E_DIR:-$(mktemp -d)}"
-rm -rf "$W/proj2" "$W/origin2.git"
+chmod -R u+rwx "$W/proj2" 2>/dev/null; rm -rf "$W/proj2" "$W/origin2.git"
 git init -q --bare "$W/origin2.git"
 mkdir -p "$W/proj2" && cd "$W/proj2"
 git init -q -b main; git config user.name tester; git config user.email tester@localhost
@@ -30,6 +30,7 @@ run
 echo "=== fourth run (after the stop note)"
 run
 rm -f /tmp/.fake2-t003-review-$$
+archmode=$(stat -c %a archive 2>/dev/null); chmod 700 archive 2>/dev/null
 fails=0
 expect() { if eval "$2"; then echo "ok   $1"; else echo "FAIL $1"; fails=$((fails + 1)); fi; }
 expect "design document untouched" "[ \"\$(cat DESIGN.md)\" = '# Flags' ]"
@@ -42,4 +43,5 @@ expect "t004's timed-out plan salvaged" "grep -qP 't004\tplan-salvaged' run/stat
 expect "oversized LESSONS.md rejected, and replanning told" "grep -qP '\tlessons-rejected\t' run/state.tsv && grep -q 'were discarded for being over the limit' archive/model-run-1/logs/t004/replan-prompt.md"
 expect "resumed at t003's review instead of redoing it" "grep -q 't003: attempt 1 passed its checks before the restart; reviewing it now' archive/model-run-1/logs/runner.log && [ \$(grep -c 't003 implement-1: session started' archive/model-run-1/logs/runner.log) -eq 2 ]"
 expect "pushed" "[ \"\$(git rev-parse HEAD)\" = \"\$(git -C $W/origin2.git rev-parse model/run-1)\" ]"
+expect "archive locked" "[ \"$archmode\" = 0 ]"
 echo "e2e2: $fails failure(s)"

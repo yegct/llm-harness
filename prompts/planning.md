@@ -3,7 +3,8 @@
 You are planning the whole project. Read `AGENTS.md` completely first, then
 `DESIGN.md` (the owner's design document){{DISCUSSION}}, and the machine
 profile named in `AGENTS.md`. Look through the three.js reference's
-`README.md` so you know what is available.
+`README.md` so you know what is available. Plan from these alone: earlier
+runs of this project are off limits (see `AGENTS.md`).
 
 Write two files, and change nothing else:
 

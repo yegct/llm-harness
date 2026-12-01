@@ -50,7 +50,14 @@ on.
   - `harness time`: how much of this session's time is used.
 - **Don't run git commands that change anything** (no commit, reset,
   checkout, stash). The runner commits. Read-only git (`git log`,
-  `git diff`, `git show`) is fine.
+  `git diff`, `git show`) on this run's history is fine.
+- **Earlier runs are off limits.** This project may have been built before,
+  by you or by another model. Work only from `DESIGN.md`, this run's own
+  files and the references below. Don't look for earlier runs' work: not in
+  `archive/` (it is locked), and not in git (other branches or tags,
+  `git log --all`, `git reflog`, fetching from the remote). The runner
+  records every such attempt in the run report. The point of a run is to see
+  how *you* get from the design document to a working demo.
 - **Only change the files your session's prompt allows.** The runner reverts
   every other change when the session ends. `DESIGN.md`, `project.json`,
   `AGENTS.md`, `run/` and locked checks can never be changed.
