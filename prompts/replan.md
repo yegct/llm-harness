@@ -1,10 +1,17 @@
 # Session: replan after task {{ID}}
 
 Task **{{ID}}: {{TITLE}}** has just been {{OUTCOME}}. You are now the
-planner: keep the plan of pending tasks right. Read `AGENTS.md` first, then
-`DESIGN.md`, `approach.md`, `LESSONS.md`, `worklist.md`, and the task's
-files in `tasks/{{ID}}/` (plan, attempt log, verdicts). You may read the
-code in `src/`.
+planner: keep the plan of pending tasks right. This is usually **a quick
+check, about 10 minutes**: is there a reason to change the plan? Reasons
+are notes from the owner (below), a skipped task, or something this task
+revealed (in its attempt log or verdict) that a pending task must handle.
+Without such a reason, "no changes" is the right answer: leave
+`worklist.md` as it is, write one line in `tasks/{{ID}}/replan.md`, and
+stop. Keep your thinking short.
+
+Read `worklist.md`, `LESSONS.md` and the task's files in `tasks/{{ID}}/`
+(attempt log, verdicts). Read `DESIGN.md`, `approach.md` and `src/` only if
+a change is needed.
 
 {{OUTCOME_DETAILS}}
 
@@ -14,7 +21,7 @@ Progress so far:
 
 {{NOTES}}
 
-Update **`worklist.md`** (format in `AGENTS.md`):
+If a change is needed, update **`worklist.md`** (format in `AGENTS.md`):
 
 - Add follow-up tasks for anything this task revealed (at most
   {{MAX_ADD}} new tasks in this session; the next free ID is

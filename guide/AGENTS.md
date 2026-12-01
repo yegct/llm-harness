@@ -174,11 +174,18 @@ Writing good checks:
 - **Check what is drawn, not only what the JavaScript believes.** A
   rendering task needs at least one pixel or region measure on the
   screenshot itself; probes alone can pass while nothing is visible.
-- **Calibrate against reality.** Run `harness check --draft` on the
-  current build: you see every measured value. New features should fail
-  (they aren't built yet); regression views and the default view should
-  pass. Set thresholds from what the task should produce, with margin:
-  never so tight that a correct result can fail.
+- **A new feature's thresholds come from what the task means, not from
+  measurements.** The feature doesn't exist yet, so its values can't be
+  measured, and you must not build it early to measure them. Use wide
+  ranges, colour families ("clearly reddish": red minus blue at least 40),
+  comparisons ("darker than the lit floor"), directions ("the camera moved
+  forward by roughly 5 to 7 units"), and changes from what exists now.
+  Never so tight that a correct result could fail.
+- **What the draft check is for:** run `harness check --draft` to confirm
+  the checks are valid, that each viewpoint shows what you intend, that
+  values which already exist (the scene so far, the regression views)
+  measure as expected, and that the regression views still pass. The new
+  feature's own measures are expected to fail until it's built.
 - Prefer direction and range checks with wide margins over exact values.
 - Choose viewpoints that actually show the feature being checked.
 

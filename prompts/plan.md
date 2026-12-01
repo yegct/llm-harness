@@ -30,10 +30,16 @@ Write two files, in this order, and change nothing else (except
      later tasks.
 
 **Use only `harness check --draft` to try checks.** Don't write your own
-test scripts, checkers or prototype builds, and don't read the harness's
-source code. Plan **this task only**: don't try to predict or simulate
-what later tasks will do to your checks (a later task that changes what a
-kept view measures retires that view itself; see below).
+test scripts, checkers or prototype builds, don't reuse calibration
+scripts earlier sessions left in `scratch/`, and don't read the harness's
+source code. **Don't implement the feature, even as a throwaway copy, to
+measure its values**: set its thresholds from what the task means, with
+wide margins (see "Writing good checks" in `AGENTS.md`). The feature's own
+measures are expected to fail in the draft. If a locked check later turns
+out wrong, a rethink can correct it. Plan **this task only**: don't try to
+predict or simulate what later tasks will do to your checks (a later task
+that changes what a kept view measures retires that view itself; see
+below).
 
 Keep your thinking practical and short: decide, write, try the draft,
 adjust. Aim to finish within about 20 minutes. Run `harness time` to see how much

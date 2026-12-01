@@ -18,9 +18,18 @@ Write two files, and change nothing else:
 2. **`worklist.md`**: every task needed to get there, in order, in the
    format in `AGENTS.md`. Number tasks from t001. The first task should get
    a minimal page running that meets the test contract (so every later task
-   can be checked). Aim for 2 to 3 hours per task; a project like this
-   usually needs a few dozen tasks. Each task should be one visible change
-   or one technical step that can be checked on its own.
+   can be checked). Aim for 2 to 3 hours per task at most, and plan as many
+   tasks as the design needs: a handful for a small demo, a few dozen for
+   a large one. Each task should be one visible change or one technical
+   step that can be checked on its own.
+
+   **Don't plan tasks for what the harness does by itself:** it re-runs
+   every task's kept views as regression checks on every later task, runs
+   a final review of the whole build against `DESIGN.md` and your
+   definition of done when the worklist is empty (which may add tasks),
+   then has the model choose and shoot showcase views, and makes the final
+   single-file build. So no "final integration", "regression pass",
+   "final check", "screenshots" or "build" tasks.
 
 You may also start `LESSONS.md` and `questions.md` (see `AGENTS.md`) if you
 have something to record. Don't write any code in this session.

@@ -277,7 +277,7 @@ vibe$ tail -f logs/t004/implement-1.log      # what the model is doing, readable
 
 The logs include the model's reasoning, between `(thinking)` and
 `(end of thinking)` (to leave it out, start the run with
-`HARNESS_THINKING=0`; it only changes what is logged, not how the model
+`HARNESS_RECORD_THINKING=0`; it only changes what is logged, not how the model
 thinks). `logs/<task>/<phase>-prompt.md` is exactly what each session was told,
 `<phase>.jsonl` the raw opencode events, and `logs/runner.log` the pane's
 lines.
