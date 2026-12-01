@@ -24,8 +24,9 @@ As you work:
   you tried, what worked, what didn't and why, which scratch scripts are
   useful. If this attempt fails, the next one reads it.
 - When `harness check` passes, the runner saves that state automatically.
-  Once it passes and the screenshots look right, **write
-  `tasks/{{ID}}/changes.md`** (a short summary for the reviewer: what
+  Once it passes and the screenshots look right, run `harness check --all`
+  once (all regression views; a plain check may run only a sample), then
+  **write `tasks/{{ID}}/changes.md`** (a short summary for the reviewer: what
   changed and what the screenshots should show, under 30 lines, no code)
   and stop. Don't keep polishing.
 - Record anything a future session should know in `LESSONS.md`.

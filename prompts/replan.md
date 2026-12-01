@@ -26,8 +26,8 @@ If a change is needed, update **`worklist.md`** (format in `AGENTS.md`):
 - Add follow-up tasks for anything this task revealed (at most
   {{MAX_ADD}} new tasks in this session; the next free ID is
   **{{NEXT_ID}}**), drop tasks that are no longer needed, reorder, refine
-  descriptions and estimates. Use the actual times above to size tasks:
-  aim for 2 to 3 hours.
+  descriptions and estimates. Estimates are a task's whole time; use the
+  actual times above to size them: aim for 1 to 3 hours.
 - Don't add tasks just to polish; add them when the design needs them.
 - If the worklist is right as it is, leave it unchanged.
 

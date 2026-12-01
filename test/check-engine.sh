@@ -67,6 +67,21 @@ sed -i 's/cube.rotation.y = simTime \* 0.5;/cube.rotation.y = simTime * 0.25;/' 
 out="$($H check 2>&1)"; expect "regression view catches a break" 't001-spun.*got 0.5' "$out"; restore
 out="$($H check 2>&1)"; expect "passes again after the fix" 'RESULT: PASS' "$out"
 
+# Many regression views: a plain check samples them, --all and the runner's --task run all.
+event t002 accepted
+for n in 3 4 5 6 7 8; do
+  id="t00$n"; mkdir -p tasks/$id
+  printf '{"views":[{"name":"a","probes":[{"label":"x","js":"1","equals":1}],"keep":true},{"name":"b","probes":[{"label":"y","js":"2","equals":2}],"keep":true}]}' > tasks/$id/checks.json
+  lock $id; event $id accepted
+done
+mkdir -p tasks/t009 && echo '{"views":[{"name":"own","probes":[{"label":"z","js":"3","equals":3}]}]}' > tasks/t009/checks.json && lock t009
+out="$($H check 2>&1)"; expect "a plain check samples regression views" 'Regression views: 10 of 13 run' "$out"
+expect "the sample includes the latest task's views" 't008-a' "$out"
+n_all=$($H check --all 2>&1 | grep -c '(regression)'); [ "$n_all" -eq 13 ] && ok "--all runs all 13 regression views" || bad "--all runs all 13 regression views (ran $n_all)"
+n_task=$($H check --task t009 --no-bank 2>&1 | grep -c '(regression)'); [ "$n_task" -eq 13 ] && ok "the runner's check runs all 13" || bad "the runner's check runs all 13 (ran $n_task)"
+a1=$($H check 2>&1 | grep '(regression)' | sed 's/:.*//' | sort | tr '\n' ' '); a2=$($H check 2>&1 | grep '(regression)' | sed 's/:.*//' | sort | tr '\n' ' ')
+[ "$a1" != "$a2" ] && ok "the sample rotates between checks" || bad "the sample rotates between checks"
+
 rm -f /tmp/harness-test-main.js.$$
 echo "$pass passed, $fail failed"
 [[ $fail -eq 0 ]]

@@ -18,7 +18,8 @@ Write two files, and change nothing else:
 2. **`worklist.md`**: every task needed to get there, in order, in the
    format in `AGENTS.md`. Number tasks from t001. The first task should get
    a minimal page running that meets the test contract (so every later task
-   can be checked). Aim for 2 to 3 hours per task at most, and plan as many
+   can be checked). Each task's estimate is its whole time (planning its
+   checks, implementing, review); aim for 1 to 3 hours, and plan as many
    tasks as the design needs: a handful for a small demo, a few dozen for
    a large one. Each task should be one visible change or one technical
    step that can be checked on its own.

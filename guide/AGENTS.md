@@ -41,6 +41,10 @@ on.
     what you've built; passing numbers are not enough.
   - `harness check --view <name>`: only some views, for quick iteration
     (never a pass).
+  - `harness check --all`: with many regression views, a plain check runs
+    a sample of them (those of the last three accepted tasks plus a
+    rotating selection); `--all` runs every one. **Run it once before you
+    finish**: the runner's own check always runs them all.
   - `harness check --draft <file>`: try checks before they are locked (plan
     step).
   - `harness time`: how much of this session's time is used.
@@ -209,9 +213,11 @@ headings, up to 300 words.
 - File order is execution order: the first task runs next.
 - IDs are `t` plus three digits; split pieces add a letter (`t014a`). Never
   reuse an ID; each prompt that may add tasks gives the next free number.
-- Estimates are in hours, 0.25 to 6. **Aim for 2 to 3 hours**: one visible
-  change or one technical step, with its own checks. Smaller tasks pass far
-  more often than big ones.
+- Estimates are in hours, 0.25 to 6, for the task's **whole** time:
+  planning its checks, implementing, review and replanning. **Aim for 1 to
+  3 hours**: one visible change or one technical step, with its own
+  checks. Smaller tasks pass far more often than big ones. The times of
+  finished tasks are shown when replanning; use them.
 - `Depends on:` is `none` or IDs that are done or listed higher up.
 - Nothing else may be in the file: no preamble, no finished tasks, no
   status.
@@ -230,6 +236,11 @@ technique that works well. Every session reads it.
   thresholds for particular views): they belong in that task's own files,
   and once its checks are locked nobody needs them again.
 - Don't point to throwaway scripts in `scratch/`.
+- **Never contradict `AGENTS.md` or a session's instructions, and never
+  record a way around them** (for example a way to measure a feature before
+  it is built): such a lesson is wrong by definition.
+- Don't record the state of the run (which tasks are done, which views are
+  kept): the harness reports that itself.
 - **Facts only. Never write anything that lowers the bar** ("the checks
   are too strict, aim lower" is not a lesson).
 
