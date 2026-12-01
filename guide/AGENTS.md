@@ -211,12 +211,24 @@ headings, up to 300 words.
 
 ## LESSONS.md
 
-Facts you have learnt about this project and this machine that a future
-session needs: what works, what doesn't and why, API surprises, useful
-scratch scripts. Every session reads it. Keep it under {{LESSONS_CAP}}
-characters (a longer file is rejected): prune what is no longer useful.
-**Facts only. Never write anything that lowers the bar** ("the checks are
-too strict, aim lower" is not a lesson).
+What you have learnt that **changes how future tasks should be done**: an
+API that behaves unexpectedly, an approach that failed and why, a
+technique that works well. Every session reads it.
+
+- One or two lines per lesson. Write the general fact, not the story of
+  how you found it.
+- **Don't repeat** what `AGENTS.md` or the machine profile already say:
+  every session reads those too.
+- **Don't record one task's measurements** (colours, coordinates,
+  thresholds for particular views): they belong in that task's own files,
+  and once its checks are locked nobody needs them again.
+- Don't point to throwaway scripts in `scratch/`.
+- **Facts only. Never write anything that lowers the bar** ("the checks
+  are too strict, aim lower" is not a lesson).
+
+The file must stay under {{LESSONS_CAP}} characters. **An update that
+makes it longer is discarded whole**, so prune as you add: remove what is
+no longer true or useful.
 
 ## questions.md
 

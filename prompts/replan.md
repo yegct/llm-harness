@@ -26,6 +26,8 @@ Update **`worklist.md`** (format in `AGENTS.md`):
 
 {{WRAP_UP}}
 
+{{LESSONS_STATUS}}
+
 Also: update `approach.md` if the approach has changed; prune and update
 `LESSONS.md`; in `questions.md`, mark questions answered by the notes above
 with `Status: answered`. Write a few lines in `tasks/{{ID}}/replan.md` about

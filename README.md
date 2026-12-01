@@ -95,18 +95,23 @@ you$ sudo install -o vibe -g vibe -m 600 /home/condor/.config/opencode/llama-swa
 
 Then two changes to `vibe`'s `opencode.json`: `"autoupdate": false`, and,
 at the **end** of the `permissions` list (later rules override earlier
-ones), a rule that lets sessions read the harness, which every session
-needs (the agent guide points the model at the three.js reference and the
-machine profile there), while every other directory outside the project
-stays denied:
+ones), rules that let sessions read the three.js reference and the machine
+profile, which the agent guide points them at, while every other directory
+outside the project stays denied (including the harness's own source, so
+the model doesn't build copies of the checker):
 
 ```json
-{ "action": "external_directory", "resource": "/opt/llm-harness/**", "effect": "allow" }
+{ "action": "external_directory", "resource": "/opt/llm-harness/refs/**", "effect": "allow" },
+{ "action": "external_directory", "resource": "/opt/llm-harness/machines/**", "effect": "allow" }
 ```
 
+This governs opencode's file tools; the model's shell can still read
+world-readable files, so it is a strong nudge rather than a wall.
+
 Check: in a scratch folder, `opencode run --standalone -m <model>` asking
-the model to read `/opt/llm-harness/refs/three/README.md` (allowed) and
-`/etc/hostname` (refused) with its file-reading tool.
+the model to read `/opt/llm-harness/refs/three/README.md` and the machine
+profile (allowed), and `/opt/llm-harness/lib/build.mjs` and `/etc/hostname`
+(refused), with its file-reading tool.
 
 Optionally, the server's address and key in `vibe`'s `~/.bashrc`, so the
 preflight can also measure the server's speed and context size directly:

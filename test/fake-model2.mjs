@@ -47,6 +47,7 @@ export default async function ({ prompt, message, cwd, step, sh }) {
     appendFileSync(join(cwd, 'src/main.js'), `\nwindow.__demo.${id} = true;\n`);
     if (id === 't003' && once('redo-note')) note('redo.md', 'redo from t002a\nabout: t002a\nRedo the second step.\n');
     if (id === 't004' && once('stop-note')) note('stop.md', 'stop\n');
+    if (id === 't004' && once('long-lessons')) writeFileSync(join(cwd, 'LESSONS.md'), `# Lessons\n\n${'- a very long lesson that goes on and on.\n'.repeat(250)}`);
     w(`tasks/${id}/changes.md`, 'flag\n');
     return step(`implemented ${id}`);
   }
