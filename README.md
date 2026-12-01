@@ -280,7 +280,11 @@ The logs include the model's reasoning, between `(thinking)` and
 `HARNESS_RECORD_THINKING=0`; it only changes what is logged, not how the model
 thinks). `logs/<task>/<phase>-prompt.md` is exactly what each session was told,
 `<phase>.jsonl` the raw opencode events, and `logs/runner.log` the pane's
-lines.
+lines. When a run finishes, its `logs/`, `scratch/` and `dist/` (and any inbox
+notes it never read) move to `archive/<branch>/` (the slash a dash), e.g.
+`archive/qwen3.8-27b-coder-run-2/logs/t004/implement-1.log`, so the next run
+starts clean. A new run also archives anything an unfinished run left behind
+before it starts.
 
 **Status**: `run/status.md`, rewritten at every task boundary: tasks done,
 skipped and pending, time used against the budget, growth, and the model's
@@ -380,7 +384,8 @@ its **showcase** views, the runner makes the final build and writes the
   results, verdicts, screenshots), `src/`, `showcase/`, `build/`.
 - **Ignored** (in the project folder, never committed, survive resets):
   `inbox/`, `logs/`, `scratch/` (the model's throwaway files, check output),
-  `dist/` (intermediate builds).
+  `dist/` (intermediate builds), `archive/` (earlier runs' logs, scratch and
+  builds).
 - To look at a run from your own account, clone from the NAS with your own
   key: `you$ git clone <nas>:git/llm-projects/andes-condor.git`.
 

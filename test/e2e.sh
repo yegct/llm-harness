@@ -32,13 +32,19 @@ expect "t001 t002 t003a t004 t005 accepted" "[ \$(grep -cP '\taccepted\t' run/st
 expect "t002 sent back once" "grep -q 't002.verdict.n=1;result=send-back' run/state.tsv"
 expect "t003 split" "grep -qP 't003\tsplit' run/state.tsv"
 expect "t003b skipped after rethink" "grep -qP 't003b\tskipped' run/state.tsv"
-expect "note reached replanning" "grep -q 'keep the background dark' logs/t001/replan-prompt.md"
+expect "note reached replanning" "grep -q 'keep the background dark' archive/model-run-1/logs/t001/replan-prompt.md"
 expect "growth pause and resume" "grep -q 'resumed.after=growth' run/state.tsv"
 expect "two final reviews" "[ \$(grep -c 'final-review.round' run/state.tsv) -eq 2 ]"
 expect "report, build, showcase" "[ -s run/report.md ] && [ -s build/index.html ] && [ -s showcase/shots/overview.png ]"
 expect "t004 retired t001-spun and was accepted" "grep -qP 't004\tretired\tview=t001-spun' run/state.tsv && grep -qP 't004\taccepted' run/state.tsv"
-expect "verdict saw the retirement" "grep -q 'retired earlier checks' logs/t004/verdict-1-prompt.md"
+expect "verdict saw the retirement" "grep -q 'retired earlier checks' archive/model-run-1/logs/t004/verdict-1-prompt.md"
 expect "report: total task times and harness version" "grep -q 'Actual, all sessions' run/report.md && grep -q 'actual in all sessions' run/report.md && grep -q -- '- Harness: .* (from the start)' run/report.md"
-expect "replanning sees total task times" "grep -q 'Actual, all sessions' logs/t002/replan-prompt.md"
+expect "replanning sees total task times" "grep -q 'Actual, all sessions' archive/model-run-1/logs/t002/replan-prompt.md"
+expect "run's logs and scratch archived at the end" "[ -d archive/model-run-1/logs/t001 ] && [ -d archive/model-run-1/scratch ] && [ ! -e logs ] && [ ! -e scratch ] && grep -q 'Archiving logs/' archive/model-run-1/logs/runner.log"
 expect "pushed" "[ \"\$(git rev-parse HEAD)\" = \"\$(git -C $W/origin.git rev-parse model/run-1)\" ]"
+# The start-of-run safety net: leftovers from an unfinished run are archived
+# before a new run starts (this new run fails at once: FAKE_MODE=fail).
+mkdir -p scratch && touch scratch/leftover && printf 'about: general\nfor the new run\n' > inbox/fresh.md
+OPENCODE="$HROOT/test/fake-opencode" FAKE_SCRIPT= FAKE_MODE=fail "$HROOT/bin/harness" run --model fake/model --skip-preflight --new > /dev/null 2>&1
+expect "leftovers archived before a new run, notes kept for it" "[ -e archive/model-run-1-2/scratch/leftover ] && [ -e inbox/fresh.md ] && [ ! -e archive/model-run-1-2/inbox ]"
 echo "e2e: $fails failure(s)"
