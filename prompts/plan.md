@@ -15,9 +15,10 @@ Write two files, in this order, and change nothing else (except
 
 1. **First, `tasks/{{ID}}/plan.md`**: a short note of intent, under 15
    lines: what will change, any risk worth flagging, and what the result
-   should look like. **Don't design the code in detail**: the implementer
-   does that, with the task description, your note and the checks. Write
-   it within the first few minutes.
+   should look like. **Don't design the code in detail**, and don't fix
+   sizes, counts or colours the design leaves open: the implementer
+   decides those. Write it within the first 5 minutes, before thinking
+   about the checks.
 2. **Then `tasks/{{ID}}/checks.json`**: the checks that prove the task is
    done, in the format in `AGENTS.md`. They are **locked** when this
    session ends: the implementation must pass them, and they can't be
@@ -26,8 +27,16 @@ Write two files, in this order, and change nothing else (except
    - run `harness check --draft tasks/{{ID}}/checks.json` to try them on
      the current build and see the actual values; set thresholds from what
      this task should produce, with margin;
+   - measure regions rather than points, and never work out screen
+     positions by hand or with a script (see "Writing good checks" in
+     `AGENTS.md`): if a check needs that, choose a different check;
    - mark at most two views `"keep": true` to protect this task's work in
-     later tasks.
+     later tasks, where later tasks won't add or move things.
+
+   **Write a first valid `checks.json` within about 15 minutes**, even if
+   rough, and try it with the draft check; then improve it. A session that
+   is stopped with valid checks can still go ahead; one without them
+   can't.
 
 **Use only `harness check --draft` to try checks.** Don't write your own
 test scripts, checkers or prototype builds, don't reuse calibration
@@ -42,7 +51,8 @@ that changes what a kept view measures retires that view itself; see
 below).
 
 Keep your thinking practical and short: decide, write, try the draft,
-adjust. Aim to finish within about 20 minutes. Run `harness time` to see how much
+adjust. Long deliberation is the main reason plan sessions run out of
+time. Aim to finish within about 20 minutes. Run `harness time` to see how much
 of the session is left; at the limit the session is stopped, and if it
 has no valid checks by then, the task can't go ahead.
 
@@ -53,7 +63,9 @@ then, also write `tasks/{{ID}}/retire.json` (see `AGENTS.md`) to retire it,
 with the reason. The draft check output lists the regression views in
 force.
 
-Don't write any code in `src/` in this session. {{RETRY}}
+Don't write any code in `src/` in this session. If the task description
+says how to plan or check the task, these instructions take precedence.
+{{RETRY}}
 
 You have {{LIMIT}} for this session. When both files are written and the
 draft checks are valid, stop.

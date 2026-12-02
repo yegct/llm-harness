@@ -19,6 +19,12 @@ on.
 
 ## Fixed rules (the harness enforces them)
 
+- **Your session's instructions and this guide come first.** `worklist.md`,
+  `approach.md`, `LESSONS.md` and earlier tasks' files are notes written by
+  earlier sessions. Where they say otherwise (for example, a task
+  description telling you how to plan or check it), follow the
+  instructions and this guide.
+
 - **One page, three.js only.** The demo is built into a single HTML file. The
   only library is three.js **{{THREE_TAG}}**, imported as `'three'` and
   `'three/addons/<path>'` (for example
@@ -183,8 +189,27 @@ fails.
 Writing good checks:
 
 - **Check what is drawn, not only what the JavaScript believes.** A
-  rendering task needs at least one pixel or region measure on the
+  rendering task needs at least one region (or pixel) measure on the
   screenshot itself; probes alone can pass while nothing is visible.
+- **For a new feature, measure regions, not points.** Use a region large
+  enough that it shows the feature wherever a reasonable implementation
+  puts it: texture (`minTexture`), brightness (`meanMin`/`meanMax`) or
+  contrast between two regions, or the change from the current build. Add
+  probes of the scene's state (a setting is on, an object exists, a value
+  is in range). Use a pixel check only where its position is obvious
+  without arithmetic (the middle of the screen, the middle of an object
+  that fills the view) or already measured in the current build.
+- **Never work out screen positions by hand or by script.** Projecting
+  world points through the camera, texture coordinates, where a shadow or
+  edge will land: if a check needs that, it's the wrong check. Choose a
+  bigger region, a different viewpoint, or a probe instead.
+- **Don't pin the implementation to make a check predictable.** Sizes,
+  counts, colours and positions are the implementer's choice unless the
+  design document fixes them; checks that only pass for one exact choice
+  are too tight.
+- **Kept views must survive the rest of the design.** A `keep` view
+  becomes a regression check for every later task, so avoid points and
+  regions where the design will add or move things later.
 - **A new feature's thresholds come from what the task means, not from
   measurements.** The feature doesn't exist yet, so its values can't be
   measured, and you must not build it early to measure them. Use wide
@@ -213,8 +238,9 @@ invalid edit is rolled back):
 Estimate: 2.5 h
 Depends on: t002, t003
 
-What the task does and how to tell it's done, in Markdown without
-headings, up to 300 words.
+What the task delivers and what "done" looks like, in Markdown without
+headings, up to 300 words. Not how to plan, check or build it: each
+session's instructions cover that.
 ```
 
 - File order is execution order: the first task runs next.

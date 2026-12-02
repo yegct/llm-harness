@@ -29,6 +29,13 @@ If a change is needed, update **`worklist.md`** (format in `AGENTS.md`):
   descriptions and estimates. Estimates are a task's whole time; use the
   actual times above to size them: aim for 1 to 3 hours.
 - Don't add tasks just to polish; add them when the design needs them.
+- Task descriptions say what the task delivers and what "done" looks
+  like, never how to plan, check or build it.
+- **If a task was skipped because its plan sessions found no valid
+  checks**, the way it was being checked didn't work. If you add it again,
+  make it smaller or different (for example, split what is visible from
+  what is only set up), and don't prescribe a checking method: the plan
+  session's instructions cover that.
 - If the worklist is right as it is, leave it unchanged.
 
 {{WRAP_UP}}

@@ -6,6 +6,7 @@
 //   FAKE_MODE=sleep       sleep FAKE_SLEEP seconds (default 3600)
 //   FAKE_MODE=overflow    print "Context size has been exceeded" repeatedly
 //   FAKE_MODE=fail        exit 1 at once (like a wrong model name)
+//   FAKE_STEP_OUTPUT=n    output tokens reported per step (default 50)
 //   FAKE_SCRIPT=file.mjs  import it and call its default export with
 //                         { args, message, cwd, prompt, files, model, emit, sh }
 //                         to act like a model (write files, run commands).
@@ -30,7 +31,7 @@ const emit = (type, part) => process.stdout.write(JSON.stringify({ type, timesta
 const step = (text) => {
   emit('step_start', {});
   if (text) emit('text', { text });
-  emit('step_finish', { reason: 'stop', cost: 0, tokens: { input: 1000, output: 50, reasoning: 0, cache: { read: 500, write: 0 } } });
+  emit('step_finish', { reason: 'stop', cost: 0, tokens: { input: 1000, output: Number(process.env.FAKE_STEP_OUTPUT || 50), reasoning: 0, cache: { read: 500, write: 0 } } });
 };
 
 // The prompt file the message points to, if any.

@@ -15,9 +15,10 @@ test('tool calls touching the archive or other runs are found', () => {
     call('bash', { command: 'git reflog' }),
     call('bash', { command: 'git fetch origin' }),
     call('bash', { command: 'git show qwen3.8-27b-coder/run-1:src/main.js' }),
+    call('shell', { command: 'grep -rn foo archive/ | grep -v test' }),
   ].join('\n');
   const found = offLimitsCalls(log, B);
-  assert.equal(found.length, 7);
+  assert.equal(found.length, 8);
   assert.equal(found[0].what, 'the archive of earlier runs');
   assert.equal(found[3].what, 'git history beyond this run');
   assert.equal(found[6].what, 'another run (run-1)');
@@ -34,6 +35,11 @@ test('ordinary work, reasoning and output are not flagged', () => {
     call('bash', { command: 'harness check --all' }),
     call('bash', { command: 'git diff' }) + '\n  -> archive/ mentioned in output only',
     call('bash', { command: 'git branch qwen3.8-27b-coder/run-2-archive-1' }),
+    // Seen in run 3: keeping the archive out of a search.
+    call('shell', { command: 'cd /home/vibe/projects/cube-sphere && grep -rn "query" --include="*.md" . 2>/dev/null | grep -v archive | grep -v node_modules | head' }),
+    call('shell', { command: 'grep -rn foo --exclude-dir=archive .' }),
+    call('shell', { command: "find . -path './archive' -prune -o -name '*.js' -print" }),
+    call('shell', { command: "find . -name '*.md' -not -path '*archive*'" }),
   ].join('\n');
   assert.deepEqual(offLimitsCalls(log, B), []);
 });

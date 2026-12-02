@@ -429,7 +429,8 @@ its **showcase** views, the runner makes the final build and writes the
 
 - `run/report.md`: tasks done, split and skipped; actual times against the
   model's estimates; send-backs and rethinks; worklist growth; frame time
-  and startup of the final build; preflight speed; tokens per phase; the
+  and startup of the final build; preflight speed; tokens per phase (and how
+  many reasoning steps hit opencode's 32,000-token output cap); the
   final `LESSONS.md`; open questions.
 - `showcase/`: the model's chosen views (`views.json`), their screenshots
   (`shots/`) and what each shows (`notes.md`).
