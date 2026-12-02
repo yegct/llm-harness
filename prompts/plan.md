@@ -27,11 +27,14 @@ Write two files, in this order, and change nothing else (except
    - run `harness check --draft tasks/{{ID}}/checks.json` to try them on
      the current build and see the actual values; set thresholds from what
      this task should produce, with margin;
+   - **start from the simplest checks that match the task's "done"
+     description** (see "Writing good checks" in `AGENTS.md`), and try them
+     with the draft check rather than reasoning about whether they work;
    - measure regions rather than points, and never work out screen
      positions by hand or with a script (see "Writing good checks" in
      `AGENTS.md`): if a check needs that, choose a different check;
    - mark at most two views `"keep": true` to protect this task's work in
-     later tasks, where later tasks won't add or move things.
+     later tasks.
 
    **Write a first valid `checks.json` within about 15 minutes**, even if
    rough, and try it with the draft check; then improve it. A session that

@@ -191,6 +191,16 @@ Writing good checks:
 - **Check what is drawn, not only what the JavaScript believes.** A
   rendering task needs at least one region (or pixel) measure on the
   screenshot itself; probes alone can pass while nothing is visible.
+- **Start simple: check the task's own "done" description, as literally as
+  you can.** "The camera moved" is a probe that its position changed by
+  more than a small amount, not that it moved along a computed vector
+  within some angle. "The floor is a checkerboard" is a region with strong
+  texture where the floor is. Simple checks are quick to write, hard to get
+  wrong and still catch a missing feature; the reviewer judges the rest from
+  the screenshots. Add a cleverer check only when a simple one could pass
+  while the feature is plainly wrong.
+- **Try instead of reasoning.** Unsure whether an expression, an action or
+  a field is valid? Write it and run the draft check; it answers in seconds.
 - **For a new feature, measure regions, not points.** Use a region large
   enough that it shows the feature wherever a reasonable implementation
   puts it: texture (`minTexture`), brightness (`meanMin`/`meanMax`) or
@@ -207,9 +217,10 @@ Writing good checks:
   counts, colours and positions are the implementer's choice unless the
   design document fixes them; checks that only pass for one exact choice
   are too tight.
-- **Kept views must survive the rest of the design.** A `keep` view
-  becomes a regression check for every later task, so avoid points and
-  regions where the design will add or move things later.
+- **Don't plan around later tasks.** Keep the views that show this task's
+  work plainly. Don't try to predict what later tasks will change: a later
+  task that deliberately changes what a kept view sees retires that view
+  itself (`retire.json`).
 - **A new feature's thresholds come from what the task means, not from
   measurements.** The feature doesn't exist yet, so its values can't be
   measured, and you must not build it early to measure them. Use wide
@@ -301,6 +312,12 @@ Number questions in order. When an answer arrives (as a feedback note), the
 replanning session applies it and adds `Status: answered` to the question.
 
 ## Time
+
+**Think in short steps.** A single step of your reasoning (everything you
+think and write before your next action) is cut off after {{STEP_CAPS}};
+the reasoning in a cut-off step is lost. So think briefly, then act (write
+a file, run a check, read a result), then think again. Long deliberation is
+the main reason sessions run out of time.
 
 Sessions have time limits, and implementation is stopped after
 {{IMPL_HOURS}} hours. Run `harness time` to see how much is left. When

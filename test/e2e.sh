@@ -17,7 +17,7 @@ printf 'continue\n' > inbox/01-continue.md
 printf 'about: general\nPlease keep the background dark.\n' > inbox/02-note.md
 touch -d '-2 minutes' inbox/*.md
 export OPENCODE="$HROOT/test/fake-opencode" FAKE_SCRIPT="$HROOT/test/fake-model.mjs" HARNESS_FAST_PERF=1
-"$HROOT/bin/harness" run --model fake/model --pause-after-planning &
+"$HROOT/bin/harness" run --model fake/model --think-model fake/model --pause-after-planning &
 RP=$!
 # The worklist grows past twice the plan: answer the pause with "continue".
 for i in $(seq 1 900); do grep -q 'paused.*reason=growth' run/state.tsv 2>/dev/null && break; sleep 1; done
@@ -44,11 +44,15 @@ expect "report: total task times and harness version" "grep -q 'Actual, all sess
 expect "replanning sees total task times" "grep -q 'Actual, all sessions' archive/model-run-1/logs/t002/replan-prompt.md"
 expect "run's logs and scratch archived at the end" "[ -d archive/model-run-1/logs/t001 ] && [ -d archive/model-run-1/scratch ] && [ ! -e logs ] && [ ! -e scratch ] && grep -q 'Archiving logs/' archive/model-run-1/logs/runner.log"
 expect "archive locked at the end" "[ \"$archmode\" = 0 ]"
+expect "the skip raised a question for the owner" "grep -q '^## Q[0-9]*: t003b (.*) was skipped' questions.md && grep -q 'From the runner' questions.md"
+expect "status lists the skipped task" "grep -q '^- t003b: ' run/status.md"
+expect "report names both models and the output limits" "grep -q 'every other session .fake/model.' run/report.md && grep -q 'Capped steps' run/report.md"
+expect "agent guide states the step limit" "grep -q 'is cut off after about 32,000 tokens' AGENTS.md"
 expect "pushed" "[ \"\$(git rev-parse HEAD)\" = \"\$(git -C $W/origin.git rev-parse model/run-1)\" ]"
 # The start-of-run safety net: leftovers from an unfinished run are archived
 # before a new run starts (this new run fails at once: FAKE_MODE=fail).
 mkdir -p scratch && touch scratch/leftover && printf 'about: general\nfor the new run\n' > inbox/fresh.md
-OPENCODE="$HROOT/test/fake-opencode" FAKE_SCRIPT= FAKE_MODE=fail "$HROOT/bin/harness" run --model fake/model --skip-preflight --new > /dev/null 2>&1
+OPENCODE="$HROOT/test/fake-opencode" FAKE_SCRIPT= FAKE_MODE=fail "$HROOT/bin/harness" run --model fake/model --think-model fake/model --skip-preflight --new > /dev/null 2>&1
 archmode=$(stat -c %a archive 2>/dev/null); chmod 700 archive 2>/dev/null
 expect "leftovers archived before a new run, notes kept for it" "[ -e archive/model-run-1-2/scratch/leftover ] && [ -e inbox/fresh.md ] && [ ! -e archive/model-run-1-2/inbox ]"
 expect "archive locked again" "[ \"$archmode\" = 0 ]"

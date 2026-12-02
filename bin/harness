@@ -24,7 +24,9 @@ function usage(code) {
   console.log(`usage: harness <command>
 
 For the person running a project (from the project's root folder):
-  run --model M [options]   run the project (see README.md; options: --machine NAME,
+  run --model M --think-model M [options]
+                            run the project: --model implements, --think-model does
+                            every other session (see README.md; options: --machine NAME,
                             --pause-after-planning, --budget-hours N, --branch NAME,
                             --new, --skip-preflight)
   discuss                   discuss DESIGN.md with the model before the run

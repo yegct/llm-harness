@@ -12,7 +12,7 @@ printf '# Flags\n' > DESIGN.md
 git add -A && git commit -qm Design && git remote add origin "$W/origin2.git" && git push -q -u origin main 2>/dev/null
 export OPENCODE="$HROOT/test/fake-opencode" FAKE_SCRIPT="$HROOT/test/fake-model2.mjs" HARNESS_FAST_PERF=1 HARNESS_LIMITS="implement=0.25,plan=0.25"
 export E2E_RUN_ID=$$
-run() { "$HROOT/bin/harness" run --model fake/model --skip-preflight "$@"; echo "runner exit: $?"; }
+run() { "$HROOT/bin/harness" run --model fake/model --think-model fake/model --skip-preflight "$@"; echo "runner exit: $?"; }
 # Start the runner and interrupt it (Ctrl-C) once a given line appears in its log.
 run_and_interrupt() {
   local marker="$1" before; before=$(grep -c "$marker" logs/runner.log 2>/dev/null || true)

@@ -139,6 +139,39 @@ with an `archive/` subfolder: reading a file in it, globbing `archive/**`,
 `ls archive` and `head archive/...` in the shell are all refused (tested
 2026-12-01 with opencode v2.4.3).
 
+#### Two model entries: implementing and thinking
+
+Every run names two models: `--model` for implementation and
+`--think-model` for every other session (planning, task plans, reviews,
+replanning, splits, rethinks, final review, showcase). They may be the same,
+but the recommended setup is a second opencode entry for the **same server
+model with a lower per-step output limit** (`limit.output`). A step is
+everything the model thinks and writes before its next action; at the limit
+opencode cuts it off and the model has to act. With 32,000 tokens, a single
+step of planning could run for about 26 minutes (at 20 tokens per second)
+without doing anything; 12,000 bounds it at about 10. Implementation keeps
+the full limit, because writing a whole source file happens within one
+step. The run report shows both limits and counts the steps that hit them.
+
+The entry is a copy of the model's own, with another name, the lower
+limit and `modelID` pointing the server at the real model (as `vibe`,
+backing up first; it prints nothing):
+
+```bash
+vibe$ cp ~/.config/opencode/opencode.json ~/.config/opencode/opencode.json.bak
+vibe$ node -e 'const fs=require("fs"),f=process.env.HOME+"/.config/opencode/opencode.json";const c=JSON.parse(fs.readFileSync(f,"utf8"));const m=c.providers.aillm.models;const b=JSON.parse(JSON.stringify(m["qwen3.8-27b-coder"]));b.name="Qwen3.8 27B (coder, brief)";b.modelID="qwen3.8-27b-coder";b.limit.output=12000;m["qwen3.8-27b-coder-brief"]=b;fs.writeFileSync(f,JSON.stringify(c,null,2)+"\n")'
+```
+
+Check: `vibe$ cd ~/scratch && opencode run --standalone -m aillm/qwen3.8-27b-coder-brief "Reply with exactly one word: READY"`
+answers READY. (If the server reports an unknown model, this opencode
+version calls the field `id` instead of `modelID`; the harness reads
+either.)
+
+A different model entirely also works as the thinking model; it must
+accept images, since it reviews screenshots (the preflight checks).
+
+#### The server, for the preflight
+
 Optionally, the server's address and key in `vibe`'s `~/.bashrc`, so the
 preflight can also measure the server's speed and context size directly:
 
@@ -148,7 +181,8 @@ export HARNESS_LLM_KEY="$(cat ~/.config/opencode/llama-swap.key)"
 ```
 
 Check: `vibe$ cd ~/scratch && harness preflight --model aillm/qwen3.8-27b-coder`
-ends with `PREFLIGHT PASSED` (on 2026-11-30: 370 prompt and 20.5
+(and again with `--model aillm/qwen3.8-27b-coder-brief`) ends with
+`PREFLIGHT PASSED` (on 2026-11-30: 370 prompt and 20.5
 generated tokens per second, context 150,000 of 262,144).
 
 ### 5. NAS: one directory for all project repositories
@@ -259,8 +293,13 @@ In tmux, as `vibe`, from the project folder:
 
 ```bash
 vibe$ tmux new -s run
-vibe$ harness run --model aillm/qwen3.8-27b-coder
+vibe$ harness run --model aillm/qwen3.8-27b-coder --think-model aillm/qwen3.8-27b-coder-brief
 ```
+
+`--model` implements; `--think-model` does every other session (see "Two
+model entries" above). Both are required; they may be the same. A resumed
+run may be given other models: the change is recorded and the report lists
+every pair used.
 
 Options:
 
@@ -282,7 +321,7 @@ showcase).
 
 The run starts with the **preflight**: the GPU renders, opencode answers,
 image input works, and (with `HARNESS_LLM_URL`) the server's speed and
-context size. It stops with a clear message if anything is wrong, before
+context size; for both models when they differ. It stops with a clear message if anything is wrong, before
 any session.
 
 ---
@@ -315,12 +354,15 @@ stumble on earlier runs' work; to look inside, as `vibe`: `chmod 700 archive`
 (the runner locks it again when it next starts or archives).
 
 **Status**: `run/status.md`, rewritten at every task boundary: tasks done,
-skipped and pending, time used against the budget, growth, and the model's
-open questions.
+skipped and pending (the next pending tasks and every skipped task, with
+its reason), time used against the budget, growth, and the open questions.
 
 **The model's questions** are in `questions.md`, each with the default it is
 going with meanwhile. The model never waits for you. Answer whenever you
-like, with a note (below).
+like, with a note (below). When the runner skips a task, it adds a question
+itself ("From the runner": which task, why, where to look), so a skip shows
+up with the open questions; your answer reaches the replanning session,
+which decides whether and how to add the work back.
 
 **Notes to the model**: put one new file per note in the project's
 `inbox/` folder. `inbox/README.md` has the details and a template to copy.
@@ -392,7 +434,10 @@ its **showcase** views, the runner makes the final build and writes the
 ## How git is used
 
 - Each run is a branch from `main`: `<model>/run-<n>`, for example
-  `qwen3.8-27b-coder/run-1`. `harness run` continues the current run branch
+  `qwen3.8-27b-coder/run-1`, named after `--model`. When `--think-model` is
+  a different server model, both are named:
+  `qwen3.8-27b-coder+other-model/run-1` (an entry for the same server model,
+  such as `-brief`, keeps the plain name). `harness run` continues the current run branch
   if it is unfinished, or starts the next number; `--new` forces a new run,
   `--branch NAME` picks one.
 - Every step is a commit (plan and locked checks, failed attempts, accepted
