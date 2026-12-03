@@ -55,12 +55,22 @@ expect "status lists the skipped task" "grep -q '^- t003b: ' run/status.md"
 expect "report names both models and the output limits" "grep -q 'every other session .fake/model.' run/report.md && grep -q 'Capped steps' run/report.md"
 expect "agent guide states the step limit" "grep -q 'is cut off after about 32,000 tokens' AGENTS.md"
 expect "pushed" "[ \"\$(git rev-parse HEAD)\" = \"\$(git -C $W/origin.git rev-parse model/run-1)\" ]"
+# Reopening the finished run for a tweak: a new segment on the same branch.
+printf 'about: general\nPlease add one more flag.\n' > inbox/tweak.md; touch -d '-2 minutes' inbox/tweak.md
+"$HROOT/bin/harness" run --model fake/model --think-model fake/model --skip-preflight --reopen > "$W/reopen.txt" 2>&1
+echo "reopen exit: $?"
+chmod 700 archive 2>/dev/null
+expect "reopened, planned a tweak task, finished again with final-2" "grep -qP '\treopened\tsegment=2' run/state.tsv && grep -qP '\treopen-planned\ttasks=1' run/state.tsv && git -C $W/origin.git rev-parse -q --verify refs/tags/model/run-1/final-2 >/dev/null && [ \$(grep -cP '\tfinished\t' run/state.tsv) -eq 2 ]"
+expect "report shows the segments separately" "grep -q '^## Segments' run/report.md && grep -q '| original run |' run/report.md && grep -q '| reopened (2) |' run/report.md"
+expect "project README written by the harness, saying finished" "head -1 README.md | grep -q 'Written by llm-harness' && grep -q '^# A cube demo' README.md && grep -q 'Finished' README.md"
+expect "reopening without a note is refused" "! \"$HROOT/bin/harness\" run --model fake/model --think-model fake/model --skip-preflight --reopen >/dev/null 2>&1"
+expect "the pause banner went to runner.log" "grep -q '### PAUSED' archive/model-run-1/logs/runner.log"
 # The start-of-run safety net: leftovers from an unfinished run are archived
 # before a new run starts (this new run fails at once: FAKE_MODE=fail).
 mkdir -p scratch && touch scratch/leftover && printf 'about: general\nfor the new run\n' > inbox/fresh.md
 OPENCODE="$HROOT/test/fake-opencode" FAKE_SCRIPT= FAKE_MODE=fail "$HROOT/bin/harness" run --model fake/model --think-model fake/model --skip-preflight --new > /dev/null 2>&1
 archmode=$(stat -c %a archive 2>/dev/null); chmod 700 archive 2>/dev/null
-expect "leftovers archived before a new run, notes kept for it" "[ -e archive/model-run-1-2/scratch/leftover ] && [ -e inbox/fresh.md ] && [ ! -e archive/model-run-1-2/inbox ]"
+expect "leftovers archived before a new run, notes kept for it" "[ -e archive/model-run-1-3/scratch/leftover ] && [ -e inbox/fresh.md ] && [ ! -e archive/model-run-1-3/inbox ]"
 expect "archive locked again" "[ \"$archmode\" = 0 ]"
 expect "new run numbered from the NAS: model/run-2" "[ \"\$(git rev-parse --abbrev-ref HEAD)\" = model/run-2 ]"
 expect "run 1 gone from the local repository, still on the NAS" "! git rev-parse -q --verify refs/heads/model/run-1 >/dev/null && [ -z \"\$(git tag -l 'model/run-1/*')\" ] && git -C $W/origin.git rev-parse -q --verify model/run-1 >/dev/null"

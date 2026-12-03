@@ -72,6 +72,12 @@ export default async function ({ prompt, message, cwd, step, sh, files }) {
     w('verdict.md', sendBack ? 'Verdict: send back\n\nThe flag is set but the cube looks too small.\n' : `Verdict: accept\n\nLooks right (${files.length} screenshots).\n`);
     return step('judged');
   }
+  if (/reopen the finished run/.test(head)) {
+    const next = prompt.match(/The next free ID is \*\*(t\d{3})\*\*/)[1];
+    w('worklist.md', `# Worklist\n\n${block(next, 'Tweak flag', 'none', 1)}`);
+    w('run/reopen-2.md', `The tweak note became ${next}.\n`);
+    return step('reopened');
+  }
   if ((m = head.match(/judge a check dispute for task (t\d{3}[a-e]?)/))) {
     const id = m[1];
     w(`tasks/${id}/checks-proposed.json`, JSON.stringify(checksFor(id), null, 2));

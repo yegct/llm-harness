@@ -311,6 +311,9 @@ Options:
   budget, or twice the model's initial estimate.
 - `--machine NAME`: a machine profile other than the one for this hostname.
 - `--branch NAME`, `--new`: see "How git is used".
+- `--reopen`: reopen the finished run on the current branch for small
+  changes described in inbox notes (see "Small changes to a finished
+  run").
 - `--skip-preflight`: don't repeat the preflight (it costs a minute).
 
 Session time limits are 6 hours for implementation and 1 hour for every
@@ -321,8 +324,11 @@ final-review, showcase).
 
 The run starts with the **preflight**: the GPU renders, opencode answers,
 image input works, and (with `HARNESS_LLM_URL`) the server's speed and
-context size; for both models when they differ. It stops with a clear message if anything is wrong, before
-any session.
+context size; for both models when they differ. It stops with a clear
+message if anything is wrong, before any session. (The speed test starts
+with a unique line, so the server can't answer it from its prompt cache;
+if it still processed too few prompt tokens, it says the prompt speed
+wasn't measured rather than report a wrong number.)
 
 ---
 
@@ -365,7 +371,8 @@ up with the open questions; your answer reaches the replanning session,
 which decides whether and how to add the work back.
 
 **Notes to the model**: put one new file per note in the project's
-`inbox/` folder. `inbox/README.md` has the details and a template to copy.
+`inbox/` folder. `inbox/README.md` has the details and ready-to-paste
+commands.
 In short:
 
 ```
@@ -492,18 +499,73 @@ its **showcase** views, the runner makes the final build and writes the
 ## After a run
 
 - `run/report.md`: tasks done, split and skipped; actual times against the
-  model's estimates; send-backs and rethinks; worklist growth; frame time
-  and startup of the final build; preflight speed; tokens per phase (and how
-  many reasoning steps hit opencode's 32,000-token output cap); the
-  final `LESSONS.md`; open questions.
+  model's estimates; send-backs, check disputes and rethinks; worklist
+  growth; frame time and startup of the final build; preflight speed;
+  tokens per phase (and how many reasoning steps hit the per-step output
+  limits); the final `LESSONS.md` and the lessons marked `(machine)`; open
+  questions.
 - `showcase/`: the model's chosen views (`views.json`), their screenshots
   (`shots/`) and what each shows (`notes.md`).
 - `build/index.html`: the finished demo, one self-contained file. Open it in
   a browser.
 - `tasks/<id>/`: everything about each task, including its screenshots.
 
-New machine facts the model found (in `LESSONS.md` or the report) can go
-into the machine profile by hand.
+- `README.md` in the project: written by the harness for you (and anyone
+  who clones the project): what it is, the run, how to look at the demo,
+  how its source is put together, and where everything is.
+
+### What's in a project's source
+
+`src/main.js` is the entry point. `harness build` follows its imports (and
+three.js) and bundles everything into one self-contained page.
+`src/index.html` is only a template: the page skeleton with the marker
+`<!-- HARNESS:BUNDLE -->` where the bundled script goes, so it rarely
+changes and never lists the scripts itself. The build lands in
+`dist/index.html` (not committed); the final build is copied to
+`build/index.html`. To look at the demo mid-run, as `vibe` in the project:
+`harness build && xdg-open dist/index.html` (harmless to the run).
+
+### Promoting machine facts
+
+The machine profile (`machines/<name>.md` in the harness) holds hard-won
+facts about the machine, its driver and the pinned three.js version; every
+session reads it, and the model can't change it. The model marks lessons of
+that kind `(machine)` in `LESSONS.md`; the report lists them under
+"Candidates for the machine profile", and the final banner says how many.
+Copy the ones that hold into the profile yourself, as `chris`:
+
+```bash
+you$ cd /opt/llm-harness
+you$ nano machines/framework13-strix-point.md     # add the fact, in the style of the others
+you$ git commit -am "Machine profile: <the fact>"
+you$ chmod -R go-w /opt/llm-harness && git push
+```
+
+The next run's sessions see it.
+
+### Small changes to a finished run
+
+To tweak a finished run (fix a detail, adjust a speed) without a whole new
+run, describe what you want in notes, then reopen it, as `vibe` on the
+run's branch:
+
+```bash
+vibe$ git switch qwen3.8-27b-coder/run-3          # if it isn't the current branch
+vibe$ cat > inbox/tweak.md <<'EOF'
+about: general
+D should strafe at the same speed as A.
+EOF
+vibe$ harness run --model aillm/qwen3.8-27b-coder --think-model aillm/qwen3.8-27b-coder-brief --reopen
+```
+
+A session turns the notes into a few tasks (at least one note is needed;
+the design document stays as it is), then the run carries on as usual:
+plan, implement, review and replan each task, a final review, a new
+showcase and final build. It gets its own growth and budget allowance,
+finishes with the next final tag (`<branch>/final-2`, `final-3`, ...), and
+the report shows each segment's figures separately, so the original run
+stays comparable with other runs. A change to the design itself (new
+functionality) is a different matter, not supported yet.
 
 ---
 
