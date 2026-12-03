@@ -30,6 +30,7 @@ here.
   `UnsignedByteType` (RGBA8) for data textures, packing values into the
   channels if you need more precision.
 - RGBA8 textures work normally.
+- Shadows work on this driver: `PCFShadowMap` renders correctly under ANGLE
 
 ## Precautions (not verified, but follow them)
 
@@ -65,6 +66,7 @@ here.
   colour, include `#include <colorspace_fragment>` (and
   `#include <tonemapping_fragment>` if you use tone mapping) at the end of
   the fragment shader, as three.js's own shaders do.
+- `PCFSoftShadowMap` is deprecated and silently converted to `PCFShadowMap`.
 
 ## Performance notes
 
