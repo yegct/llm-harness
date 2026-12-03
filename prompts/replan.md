@@ -31,6 +31,11 @@ If a change is needed, update **`worklist.md`** (format in `AGENTS.md`):
 - Don't add tasks just to polish; add them when the design needs them.
 - Task descriptions say what the task delivers and what "done" looks
   like, never how to plan, check or build it.
+- **Prune `LESSONS.md`**: remove any lesson that is a strategy for writing
+  or passing checks rather than a platform fact (scratch scripts,
+  projection or screen-position calculations, searches of camera or light
+  settings, bending a feature to fit a locked check), and any that is no
+  longer true. See "LESSONS.md" in `AGENTS.md`.
 - **If a task was skipped because its plan sessions found no valid
   checks**, the way it was being checked didn't work. If you add it again,
   make it smaller or different (for example, split what is visible from

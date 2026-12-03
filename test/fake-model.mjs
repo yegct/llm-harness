@@ -3,7 +3,10 @@
 //
 // Scenario:
 //   planning: t001 (cube page), t002, t003.
-//   t001 passes and is accepted; its replan adds t004.
+//   t001 passes and is accepted; its replanning gets the owner's note but
+//   runs out of time, so the note is handed to t002's replanning, which adds
+//   t004. t004's plan locks a wrong check; the implementer disputes it, the
+//   dispute is upheld and the corrected check passes.
 //   t002 passes but is sent back once, then accepted.
 //   t003 fails twice and is split into t003a and t003b; t003a passes;
 //   t003b fails twice, the rethink changes approach, it fails again: skipped.
@@ -44,6 +47,8 @@ export default async function ({ prompt, message, cwd, step, sh, files }) {
     w(`tasks/${id}/checks.json`, JSON.stringify(checksFor(id), null, 2));
     // The follow-up task deliberately slows the cube, which invalidates t001's kept view: retire it.
     if (id === 't004') w(`tasks/${id}/retire.json`, JSON.stringify([{ view: 't001-spun', reason: 't004 deliberately halves the rotation speed that this view measures' }]));
+    // ... and a wrong check, which no correct implementation can pass.
+    if (id === 't004') w(`tasks/${id}/checks.json`, JSON.stringify({ views: [{ name: 'has-t004', probes: [{ label: 't004 flag', js: 'window.__demo.t004 === false', truthy: true }], keep: true }] }, null, 2));
     sh(`${H} check --draft tasks/${id}/checks.json || true`);
     return step(`planned ${id}`);
   }
@@ -57,6 +62,7 @@ export default async function ({ prompt, message, cwd, step, sh, files }) {
     else appendFileSync(join(cwd, 'src/main.js'), `\n// ${id} attempt ${n}: not working\n`);
     const out = sh(`${H} check || true`);
     if (!fail) w(`tasks/${id}/changes.md`, `Set the ${id} flag.\n`);
+    if (id === 't004' && n === '1') w(`tasks/${id}/check-dispute.md`, 'View has-t004, probe "t004 flag": it demands the flag be false, but the task is to set it true.\n');
     if (id === 't002' && n === '2') writeFileSync(join(cwd, 'LESSONS.md'), '# Lessons\n\n- Flags live on window.__demo.\n');
     return step(`implemented ${id}: ${out.split('\n').filter((l) => l.startsWith('RESULT')).join(' ')}`);
   }
@@ -66,10 +72,18 @@ export default async function ({ prompt, message, cwd, step, sh, files }) {
     w('verdict.md', sendBack ? 'Verdict: send back\n\nThe flag is set but the cube looks too small.\n' : `Verdict: accept\n\nLooks right (${files.length} screenshots).\n`);
     return step('judged');
   }
+  if ((m = head.match(/judge a check dispute for task (t\d{3}[a-e]?)/))) {
+    const id = m[1];
+    w(`tasks/${id}/checks-proposed.json`, JSON.stringify(checksFor(id), null, 2));
+    w(`tasks/${id}/dispute.md`, 'Decision: correct the check\n\nThe probe asked for the opposite of the task.\n');
+    return step('dispute judged');
+  }
   if ((m = head.match(/replan after task (t\d{3}[a-e]?)/))) {
     const id = m[1];
     const next = prompt.match(/the next free ID is\s+\*\*(t\d{3})\*\*/)[1];
-    if (id === 't001') {
+    // The first replanning with the owner's note runs out of time.
+    if (/keep the background dark/.test(prompt) && !/handed over again/.test(prompt)) { await new Promise((r) => setTimeout(r, 40000)); return step('too slow'); }
+    if (/\(handed over again\)/.test(prompt)) {
       const wl = readFileSync(join(cwd, 'worklist.md'), 'utf8');
       w('worklist.md', `${wl.trimEnd()}\n\n${block(next, 'Follow-up flag', 'none', 1)}`);
     }

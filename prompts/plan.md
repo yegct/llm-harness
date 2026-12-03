@@ -33,6 +33,11 @@ Write two files, in this order, and change nothing else (except
    - measure regions rather than points, and never work out screen
      positions by hand or with a script (see "Writing good checks" in
      `AGENTS.md`): if a check needs that, choose a different check;
+   - **look at where your checks land**: the draft check saves each view
+     as `<view>-annotated.png` too, with every region outlined and every
+     pixel check marked and labelled. Open them and make sure each outline
+     covers what its label says (the floor, the object, the shadow if it is
+     already there); move it by looking, not by calculating;
    - mark at most two views `"keep": true` to protect this task's work in
      later tasks.
 
@@ -48,7 +53,8 @@ source code. **Don't implement the feature, even as a throwaway copy, to
 measure its values**: set its thresholds from what the task means, with
 wide margins (see "Writing good checks" in `AGENTS.md`). The feature's own
 measures are expected to fail in the draft. If a locked check later turns
-out wrong, a rethink can correct it. Plan **this task only**: don't try to
+out wrong, the implementer can dispute it and a separate session can
+correct it (once per task). Plan **this task only**: don't try to
 predict or simulate what later tasks will do to your checks (a later task
 that changes what a kept view measures retires that view itself; see
 below).

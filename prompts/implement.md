@@ -29,7 +29,18 @@ As you work:
   **write `tasks/{{ID}}/changes.md`** (a short summary for the reviewer: what
   changed and what the screenshots should show, under 30 lines, no code)
   and stop. Don't keep polishing.
-- Record anything a future session should know in `LESSONS.md`.
+- **If a locked check is wrong**, meaning no correct implementation of the
+  task as described could pass it (it contradicts itself or the task, or
+  measures the wrong place), **don't bend the feature to pass it**, and
+  don't search for scene parameters by calculation to satisfy it: needing
+  that is a sign the check is wrong. Implement the task as described, then
+  write **`tasks/{{ID}}/check-dispute.md`**: which view and measure, why no
+  correct result can pass (measured values, what the screenshots show),
+  and what the check should say instead. Then stop. A separate session
+  judges the dispute and corrects the check if you are right (once per
+  task); if not, you get its reasons and the attempt counts.
+- Record anything a future session should know in `LESSONS.md` (platform
+  facts only; see "LESSONS.md" in `AGENTS.md`).
 
 Time limit: {{LIMIT}} (run `harness time`). At the limit the session is
 stopped; work since the last passing check may be lost.

@@ -13,7 +13,9 @@ This directory contains everything you may use:
 - `changes.md`: the implementer's short summary of what changed;
 - `check-results.md` and `checks.json`: the locked checks' results (all
   passed) and the checks themselves;
-- the screenshots, attached to this message (also in `shots/`).
+- the screenshots, attached to this message (also in `shots/`); copies with
+  the checks drawn on them (`shots/<view>-annotated.png`) show where each
+  check measured, if you need to know.
 {{RETIRED}}
 You can't see the code, on purpose.
 

@@ -212,7 +212,10 @@ Writing good checks:
 - **Never work out screen positions by hand or by script.** Projecting
   world points through the camera, texture coordinates, where a shadow or
   edge will land: if a check needs that, it's the wrong check. Choose a
-  bigger region, a different viewpoint, or a probe instead.
+  bigger region, a different viewpoint, or a probe instead, and **look**:
+  every check run also saves `<view>-annotated.png`, the screenshot with
+  each region outlined and each pixel check marked, labelled, and coloured
+  by result. Place and adjust regions by looking at those.
 - **Don't pin the implementation to make a check predictable.** Sizes,
   counts, colours and positions are the implementer's choice unless the
   design document fixes them; checks that only pass for one exact choice
@@ -268,9 +271,22 @@ session's instructions cover that.
 
 ## LESSONS.md
 
-What you have learnt that **changes how future tasks should be done**: an
-API that behaves unexpectedly, an approach that failed and why, a
-technique that works well. Every session reads it.
+**Facts about the platform** that future tasks need: how three.js, the
+browser, the harness or this machine actually behave (an API that behaves
+unexpectedly, a default that surprised you, a harness behaviour worth
+knowing). Every session reads it.
+
+- **Facts, never strategies for writing or passing checks.** No lessons
+  recommending scratch scripts, projecting points through cameras,
+  calculating where things land on screen, searching camera or light
+  settings, or treating a locked check as a reason to change the feature:
+  the rules in "Writing good checks" and the implement session's
+  instructions (disputes) already say what to do instead, and such a lesson
+  contradicts them.
+- **Mark lessons about this machine, its driver or the pinned three.js
+  version with `(machine)` at the start**, for example "(machine) Shadow
+  maps render correctly under ANGLE here". The owner may copy them into the
+  machine profile.
 
 - One or two lines per lesson. Write the general fact, not the story of
   how you found it.

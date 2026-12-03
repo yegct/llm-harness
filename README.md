@@ -316,8 +316,8 @@ Options:
 Session time limits are 6 hours for implementation and 1 hour for every
 other session. To change them, set `HARNESS_LIMITS` before starting, in
 minutes, for example `HARNESS_LIMITS="planning=90,implement=300"` (phases:
-planning, plan, implement, verdict, replan, split, rethink, final-review,
-showcase).
+planning, plan, implement, verdict, replan, split, rethink, dispute,
+final-review, showcase).
 
 The run starts with the **preflight**: the GPU renders, opencode answers,
 image input works, and (with `HARNESS_LLM_URL`) the server's speed and
@@ -380,7 +380,8 @@ instead of `about:` to answer a question. A note starting
 is used") and replans from there: the only way anything is undone.
 
 **Pauses**: the run pauses at a task boundary when the worklist has grown
-past twice the initial plan, or the budget is used up (or after planning, if
+past twice the initial plan (and at least 6 tasks beyond it, so small plans
+have room), or the budget is used up (or after planning, if
 you asked). The pane shows a banner and `run/status.md` says why. It checks
 the inbox once a minute; resume with a note whose first line is:
 
@@ -415,7 +416,25 @@ the same command again. The same goes for a harness problem in the checks.
    the checks and their results, the screenshots and a short change summary
    (no code), and accepts or sends back.
 4. **Replan**: after an accept (or a skip), a session with the wide view
-   updates the worklist and applies your notes.
+   updates the worklist and applies your notes. If it runs out of time (or
+   its changes are rejected), your notes are handed to the next replanning
+   again, so none are lost.
+
+**Check disputes**: if the implementer finds a locked check that no correct
+implementation could pass, it doesn't bend the feature to fit: it writes
+`tasks/<id>/check-dispute.md` and stops. A separate session judges the
+dispute against the check results and screenshots: it either corrects the
+check (allowed once per task, never to lower the bar) or says why the check
+stands, and the attempt is then verified as usual. The reviewer is told
+about any correction. Disputes and their outcomes are in
+`tasks/<id>/dispute-<n>.md`, `run/state.tsv` and the report.
+
+**Annotated screenshots**: wherever checks run, each view's screenshot also
+comes as `<view>-annotated.png`, with every region outlined and every pixel
+check marked, labelled and coloured by result (green passed, red failed)
+with the measured value. The planner uses them to see whether its regions
+sit where it means them to; the implementer, the dispute judge and the
+reviewer see them too.
 
 Two attempts per task (a send-back counts); after that, or at the 6-hour
 cut-off, the task is split once into 2 to 5 pieces. A piece that fails gets

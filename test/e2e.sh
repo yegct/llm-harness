@@ -17,6 +17,9 @@ printf 'continue\n' > inbox/01-continue.md
 printf 'about: general\nPlease keep the background dark.\n' > inbox/02-note.md
 touch -d '-2 minutes' inbox/*.md
 export OPENCODE="$HROOT/test/fake-opencode" FAKE_SCRIPT="$HROOT/test/fake-model.mjs" HARNESS_FAST_PERF=1
+# Replanning gets 15 s (the fake's slow replanning must time out); the growth
+# limit's "at least 6 more" is off, so this small plan pauses.
+export HARNESS_LIMITS="replan=0.25" HARNESS_GROWTH_MIN_ADD=0
 "$HROOT/bin/harness" run --model fake/model --think-model fake/model --pause-after-planning &
 RP=$!
 # The worklist grows past twice the plan: answer the pause with "continue".
@@ -44,6 +47,9 @@ expect "report: total task times and harness version" "grep -q 'Actual, all sess
 expect "replanning sees total task times" "grep -q 'Actual, all sessions' archive/model-run-1/logs/t002/replan-prompt.md"
 expect "run's logs and scratch archived at the end" "[ -d archive/model-run-1/logs/t001 ] && [ -d archive/model-run-1/scratch ] && [ ! -e logs ] && [ ! -e scratch ] && grep -q 'Archiving logs/' archive/model-run-1/logs/runner.log"
 expect "archive locked at the end" "[ \"$archmode\" = 0 ]"
+expect "a timed-out replanning's note was handed over again" "grep -qP 't001\tnotes-carried\t[0-9]*-?02-note.md' run/state.tsv && grep -q 'handed over again' archive/model-run-1/logs/t002/replan-prompt.md && grep -qP 't002\treplanned\t.*notes=[0-9]*-?02-note.md' run/state.tsv"
+expect "t004's dispute was upheld and its check corrected" "grep -qP 't004\tdispute\tn=1;decision=upheld' run/state.tsv && [ -s tasks/t004/checks-original.json ] && [ -s tasks/t004/dispute-1.md ] && [ -s tasks/t004/check-dispute-1.md ] && grep -q 'checks were corrected' archive/model-run-1/logs/t004/verdict-1-prompt.md"
+expect "annotated screenshots saved" "ls archive/model-run-1/scratch/checks/t001/verify-1/shots/spun-annotated.png >/dev/null"
 expect "the skip raised a question for the owner" "grep -q '^## Q[0-9]*: t003b (.*) was skipped' questions.md && grep -q 'From the runner' questions.md"
 expect "status lists the skipped task" "grep -q '^- t003b: ' run/status.md"
 expect "report names both models and the output limits" "grep -q 'every other session .fake/model.' run/report.md && grep -q 'Capped steps' run/report.md"
