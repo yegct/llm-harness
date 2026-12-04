@@ -16,10 +16,11 @@ mkdir -p inbox
 printf 'continue\n' > inbox/01-continue.md
 printf 'about: general\nPlease keep the background dark.\n' > inbox/02-note.md
 touch -d '-2 minutes' inbox/*.md
-export OPENCODE="$HROOT/test/fake-opencode" FAKE_SCRIPT="$HROOT/test/fake-model.mjs" HARNESS_FAST_PERF=1
-# Replanning gets 15 s (the fake's slow replanning must time out); the growth
+# The paused runner checks the inbox every 2 s instead of every minute.
+export OPENCODE="$HROOT/test/fake-opencode" FAKE_SCRIPT="$HROOT/test/fake-model.mjs" HARNESS_FAST_PERF=1 HARNESS_PAUSE_POLL_SECONDS=2
+# Replanning gets 6 s (the fake's slow replanning must time out); the growth
 # limit's "at least 6 more" is off, so this small plan pauses.
-export HARNESS_LIMITS="replan=0.25" HARNESS_GROWTH_MIN_ADD=0
+export HARNESS_LIMITS="replan=0.1" HARNESS_GROWTH_MIN_ADD=0
 "$HROOT/bin/harness" run --model fake/model --think-model fake/model --pause-after-planning &
 RP=$!
 # The worklist grows past twice the plan: answer the pause with "continue".

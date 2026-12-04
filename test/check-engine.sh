@@ -10,6 +10,8 @@
 #                                   (elsewhere, with software rendering)
 
 set -uo pipefail
+# Short frame-time measurements: the same code, without 14 s per frame-time view.
+export HARNESS_FAST_PERF=1
 HROOT="$(cd "$(dirname "$0")/.." && pwd)"
 H="$HROOT/bin/harness"
 P="$(mktemp -d)"
