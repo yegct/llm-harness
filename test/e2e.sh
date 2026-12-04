@@ -41,6 +41,7 @@ expect "note reached replanning" "grep -q 'keep the background dark' archive/mod
 expect "growth pause and resume" "grep -q 'resumed.after=growth' run/state.tsv"
 expect "two final reviews" "[ \$(grep -c 'final-review.round' run/state.tsv) -eq 2 ]"
 expect "report, build, showcase" "[ -s run/report.md ] && [ -s build/index.html ] && [ -s showcase/shots/overview.png ]"
+expect "CDN copy built, smoke-checked (or no network) and reported" "grep -qP '\tcdn-build\tstatus=(verified|unverified);' run/state.tsv && grep -q 'type=\"importmap\"' build/cdn/index.html && grep -q 'build/cdn/index.html' run/report.md"
 expect "t004 retired t001-spun and was accepted" "grep -qP 't004\tretired\tview=t001-spun' run/state.tsv && grep -qP 't004\taccepted' run/state.tsv"
 expect "verdict saw the retirement" "grep -q 'retired earlier checks' archive/model-run-1/logs/t004/verdict-1-prompt.md"
 expect "report: total task times and harness version" "grep -q 'Actual, all sessions' run/report.md && grep -q 'actual in all sessions' run/report.md && grep -q -- '- Harness: .* (from the start)' run/report.md"

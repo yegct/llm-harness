@@ -510,6 +510,15 @@ its **showcase** views, the runner makes the final build and writes the
   (`shots/`) and what each shows (`notes.md`).
 - `build/index.html`: the finished demo, one self-contained file. Open it in
   a browser.
+- `build/cdn/index.html`: the same demo for sharing, much smaller (a few
+  KB of the project's own code instead of over a megabyte): it loads the
+  pinned three.js from a CDN (jsDelivr) through an import map, with an
+  integrity hash for every three.js file, so it needs an internet
+  connection. At the end of the run it is smoke-checked against
+  `build/index.html` (a few seconds): it must start, log no errors, load
+  nothing else, and its default view must look the same. A copy that fails
+  is removed; one that couldn't be checked (no network) is kept, and the
+  report and the final banner say so. `HARNESS_CDN_BUILD=0` skips it.
 - `tasks/<id>/`: everything about each task, including its screenshots.
 
 - `README.md` in the project: written by the harness for you (and anyone
@@ -524,7 +533,8 @@ three.js) and bundles everything into one self-contained page.
 `<!-- HARNESS:BUNDLE -->` where the bundled script goes, so it rarely
 changes and never lists the scripts itself. The build lands in
 `dist/index.html` (not committed); the final build is copied to
-`build/index.html`. To look at the demo mid-run, as `vibe` in the project:
+`build/index.html`, and its CDN copy written to `build/cdn/index.html`
+(see "After a run"). To look at the demo mid-run, as `vibe` in the project:
 `harness build && xdg-open dist/index.html` (harmless to the run).
 
 ### Promoting machine facts
