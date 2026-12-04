@@ -39,6 +39,17 @@ As you work:
   and what the check should say instead. Then stop. A separate session
   judges the dispute and corrects the check if you are right (once per
   task); if not, you get its reasons and the attempt counts.
+- **The same goes for an earlier task's regression measure** that this
+  task's feature, built as described, makes fail because it changes what
+  the measure looks at (it measured a placeholder this task replaces, or
+  this task's feature now fills its region). It was set for the scene
+  before this task. **Don't tune things outside this task to satisfy it**
+  (global lighting, fog, exposure, another object's colour or size), and
+  don't distort this task's feature to get past it (making something glow
+  that should be lit, dimming or resizing part of it). Dispute it in
+  `check-dispute.md`, naming the view and the measure's label; the judge
+  can retire it. A regression that fails because something earlier really
+  broke is yours to fix.
 - Record anything a future session should know in `LESSONS.md` (platform
   facts only; see "LESSONS.md" in `AGENTS.md`).
 

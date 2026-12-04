@@ -445,6 +445,18 @@ stands, and the attempt is then verified as usual. The reviewer is told
 about any correction. Disputes and their outcomes are in
 `tasks/<id>/dispute-<n>.md`, `run/state.tsv` and the report.
 
+**Regression checks**: each task may keep up to two of its check views,
+which every later task's check re-runs. Their thresholds were set for the
+scene as it was, so a later task that changes what one looks at (it
+replaces a placeholder, or puts something new there) retires it, in
+`tasks/<id>/retire.json`: a single measure where it can, so the rest of the
+view keeps protecting what it protects. The planner's draft check lists
+the earlier measures that look where its own checks look, from the same
+viewpoint, so it can decide for each one before the checks are locked. If
+the implementer meets one later, it disputes it rather than tuning
+lighting or other objects to get past it. The reviewer sees every
+retirement.
+
 **Annotated screenshots**: wherever checks run, each view's screenshot also
 comes as `<view>-annotated.png`, with every region outlined and every pixel
 check marked, labelled and coloured by result (green passed, red failed)

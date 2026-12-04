@@ -35,10 +35,13 @@ Write **`tasks/{{ID}}/dispute.md`**. Its first line must be exactly one of:
   `tasks/{{ID}}/checks-proposed.json` (try them with
   `harness check --draft tasks/{{ID}}/checks-proposed.json`). Correct only
   what is wrong; **never lower the bar**: a check that a correct result
-  would pass stays as it is. If what fails is an earlier task's kept view
-  that this task legitimately changes, retire it in
-  `tasks/{{ID}}/retire.json` instead (see `AGENTS.md`). This is allowed
-  once per task.
+  would pass stays as it is. If what fails is an earlier task's regression
+  measure and this task legitimately changes what it looks at (it measured
+  a placeholder this task replaces, or this task's feature now fills its
+  region), retire that measure in `tasks/{{ID}}/retire.json` instead (see
+  `AGENTS.md`): the single measure, not the whole view, unless all of it is
+  invalid. If the earlier measure fails because something it protects
+  really broke, the check stands. This is allowed once per task.
 - **the check stands**: the check is right, or the implementation could
   pass it by doing the task properly. Say what the implementer missed, in a
   few lines; the next attempt reads it.

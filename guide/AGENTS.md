@@ -169,24 +169,35 @@ can't be changed. Checks are declarative:
 **Kept views.** A kept view is re-run in every later task. Make it measure
 the thing this task built, rather than incidental details such as a
 placeholder, and set up what it needs with URL parameters where your demo
-has them. **Don't try to predict or test what later tasks will do**: when
-a later task deliberately changes what a kept view measures, that task
-retires the view (below).
+has them. **Prefer a viewpoint of its own** (a camera preset aimed at the
+feature, or a URL parameter that shows it plainly) to the default view:
+every later feature lands in the default view, so measures there are the
+ones later tasks keep running into. Keep a default-view measure only when
+the feature can't be seen any other way. **Don't try to predict or test
+what later tasks will do**: when a later task deliberately changes what a
+kept view measures, that task retires the view or the measure (below).
 
-**Retiring an earlier kept view.** When a task deliberately changes what an
+**Retiring earlier checks.** When a task deliberately changes what an
 earlier task's kept view measures (it replaces a placeholder, or puts
-something new where that view looks), the planner of that task may retire
-the view in `tasks/<id>/retire.json`:
+something new where that view looks), that task retires the measures it
+invalidates in `tasks/<id>/retire.json`. Retire **single measures** where
+you can, so the rest of the view keeps protecting what it protects; retire
+a whole view only when all of it is invalid:
 
 ```json
-[ { "view": "t001-default", "reason": "t002 replaces the placeholder box this view checks" } ]
+[ { "view": "t004-night", "measure": "placeholder box is lit", "reason": "t007 replaces the placeholder box with the tower" },
+  { "view": "t001-default", "reason": "t002 replaces the placeholder scene this view checks" } ]
 ```
 
-The name is `<task>-<view>`, as listed in the check output. At most three
-per task, each with a reason. It takes effect when the checks are locked.
-The reviewer sees every retirement and sends the task back if it looks like
-a way around a real regression, so never retire a view just because it
-fails.
+The view is `<task>-<view>`, as listed in the check output; the measure is
+the `label` of one of its probes, pixels or regions. At most six entries per
+task, of which at most three whole views, each with a reason. The planner
+writes it; it takes effect when the checks are locked. The draft check lists
+the earlier measures that look where this task's checks look, from the same
+viewpoint: decide for each one. The reviewer sees every retirement and sends
+the task back if it looks like a way around a real regression, so never
+retire a measure just because it fails: retire it because this task
+changes what it sees.
 
 Writing good checks:
 

@@ -67,10 +67,14 @@ valid checks by then, the task can't go ahead.
 
 If this task deliberately changes something an earlier task's kept view
 measures (it replaces a placeholder, or puts something new where that view
-looks), that view would fail as a regression check. In that case, and only
+looks), that measure would fail as a regression check, or force the
+implementer to bend the feature to get past it. In that case, and only
 then, also write `tasks/{{ID}}/retire.json` (see `AGENTS.md`) to retire it,
-with the reason. The draft check output lists the regression views in
-force.
+with the reason: a single measure where you can, the whole view only if all
+of it is invalid. The draft check lists the earlier measures that look
+where your checks look, from the same viewpoint; go through that list and
+decide for each one whether this task will change what it sees. The
+feature doesn't exist yet, so its passing now tells you nothing.
 
 Don't write any code in `src/` in this session. If the task description
 says how to plan or check the task, these instructions take precedence.
