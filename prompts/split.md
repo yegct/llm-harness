@@ -19,4 +19,7 @@ Also write `tasks/{{ID}}/split.md`: why it failed and how the pieces avoid
 that (under 30 lines). You may update `LESSONS.md` and `questions.md`.
 Change nothing else, and don't write code. {{RETRY}}
 
-You have {{LIMIT}}. When done, stop.
+Put the pieces in `worklist.md` within about {{DRAFT}}, then refine them
+and write `split.md`. Aim to finish within {{TARGET}}. The session is
+stopped at {{LIMIT}}; the time beyond the target is a safety margin, not a
+budget to fill. When done, stop.

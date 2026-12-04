@@ -322,7 +322,11 @@ session. To change them, set `HARNESS_LIMITS` before starting, in
 minutes, for example
 `HARNESS_LIMITS="initial-planning=90,implement=300"` (phases:
 initial-planning, plan, implement, verdict, replan, split, rethink,
-dispute, final-review, showcase, reopen).
+dispute, final-review, showcase, reopen). Except for implementation, each
+prompt asks the model to aim for a quarter to a half of its limit and
+calls the rest a safety margin; where the session writes a working file,
+it is also asked for a first complete version within about a sixth of
+the limit.
 
 The run starts with the **preflight**: the GPU renders, opencode answers,
 image input works, and (with `HARNESS_LLM_URL`) the server's speed and

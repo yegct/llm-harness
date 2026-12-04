@@ -60,10 +60,10 @@ that changes what a kept view measures retires that view itself; see
 below).
 
 Keep your thinking practical and short: decide, write, try the draft,
-adjust. Long deliberation is the main reason plan sessions run out of
-time. Aim to finish within about 20 minutes. Run `harness time` to see how much
-of the session is left; at the limit the session is stopped, and if it
-has no valid checks by then, the task can't go ahead.
+adjust. Long deliberation is the main reason plan sessions run out of time.
+Aim to finish within {{TARGET}}. Run `harness time` to see how much of the
+session is left; at the limit the session is stopped, and if it has no
+valid checks by then, the task can't go ahead.
 
 If this task deliberately changes something an earlier task's kept view
 measures (it replaces a placeholder, or puts something new where that view
@@ -76,5 +76,6 @@ Don't write any code in `src/` in this session. If the task description
 says how to plan or check the task, these instructions take precedence.
 {{RETRY}}
 
-You have {{LIMIT}} for this session. When both files are written and the
-draft checks are valid, stop.
+The session is stopped at {{LIMIT}}; the time beyond the target is a safety
+margin, not a budget to fill. When both files are written and the draft
+checks are valid, stop.

@@ -36,7 +36,13 @@ Write two files, and change nothing else:
 You may also start `LESSONS.md` and `questions.md` (see `AGENTS.md`) if you
 have something to record. Don't write any code in this session.
 
+**Work in drafts.** Write a complete first version of both files within
+about {{DRAFT}}, even if parts are rough, then improve them. Keep your
+thinking practical: decide, write, refine.
+
 Check `worklist.md` against the format rules before you finish: the runner
 rejects an invalid worklist. {{RETRY}}
 
-You have {{LIMIT}} for this session. When both files are written, stop.
+Aim to finish within {{TARGET}}. The session is stopped at {{LIMIT}}; the
+time beyond the target is a safety margin for unusually large designs, not
+a budget to fill. When both files are written, stop.

@@ -44,5 +44,6 @@ Write **`tasks/{{ID}}/dispute.md`**. Its first line must be exactly one of:
   few lines; the next attempt reads it.
 
 Don't write code and change nothing else. Think briefly and decide: this is
-a judgement, not a redesign. You have {{LIMIT}}. When `dispute.md` is
-written, stop.
+a judgement, not a redesign. Aim to finish within {{TARGET}}. The session
+is stopped at {{LIMIT}}; the time beyond the target is a safety margin, not
+a budget to fill. When `dispute.md` is written, stop.

@@ -41,5 +41,6 @@ missing or visibly wrong, not for things later tasks will add.
 then a few lines of reasons. For a send-back, list the specific problems
 and what would fix them, so the next attempt can act on them.
 
-Change nothing else. You have {{LIMIT}} at most. When `verdict.md` is
-written, stop.
+Change nothing else. This should take about 10 minutes; the session is
+stopped at {{LIMIT}}, a safety margin, not a budget to fill. When
+`verdict.md` is written, stop.

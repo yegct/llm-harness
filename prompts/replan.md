@@ -53,4 +53,7 @@ with `Status: answered`. Write a few lines in `tasks/{{ID}}/replan.md` about
 what you changed and why. Change nothing else, and
 don't write code. {{RETRY}}
 
-You have {{LIMIT}}. When done, stop.
+A quick check takes about 10 minutes; with notes or changes to make, aim to
+finish within {{TARGET}}. The session is stopped at {{LIMIT}}; the time
+beyond the target is a safety margin, not a budget to fill. When done,
+stop.

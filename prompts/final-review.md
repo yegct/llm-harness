@@ -38,4 +38,6 @@ Depends on: none
 What to do and how to tell it's done.
 ```
 
-Change nothing else. You have {{LIMIT}}. When done, stop.
+Change nothing else. Aim to finish within {{TARGET}}. The session is
+stopped at {{LIMIT}}; the time beyond the target is a safety margin, not a
+budget to fill. When done, stop.

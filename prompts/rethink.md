@@ -30,5 +30,6 @@ must be exactly one of:
   missing as a result, and add a question in `questions.md` for the owner.
   The task is dropped and the project carries on.
 
-Change nothing else, and don't write code. You have {{LIMIT}}. When
-`rethink.md` is written, stop.
+Change nothing else, and don't write code. Aim to finish within {{TARGET}}.
+The session is stopped at {{LIMIT}}; the time beyond the target is a safety
+margin, not a budget to fill. When `rethink.md` is written, stop.

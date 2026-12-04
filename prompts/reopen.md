@@ -27,4 +27,7 @@ If a note asks for something already done, or for nothing at all, say so in
 few lines there too: which note became which task.
 
 The design document hasn't changed: these are tweaks, not new features.
-Keep your thinking short. You have {{LIMIT}}. {{RETRY}}
+Keep your thinking short: write a first version within about {{DRAFT}},
+then check it. Aim to finish within {{TARGET}}. The session is stopped at
+{{LIMIT}}; the time beyond the target is a safety margin, not a budget to
+fill. {{RETRY}}
