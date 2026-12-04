@@ -21,3 +21,22 @@ console.log(takeNotes(R), fs.readdirSync(R + '/inbox'), fs.readdirSync(R + '/fee
 console.log(parseNote('continue budget +40h growth 3x\n'), parseNote('\nwrap up'), parseNote('answer: Q003\nUse metres.'));
 fs.writeFileSync(R + '/questions.md', '# Questions\n\n## Q001: Units\nDefault: metres\n\n## Q002: Sky\nDefault: blue\nStatus: answered (feedback/001)\n');
 console.log(openQuestions(R));
+
+// "harness discuss" creates the inbox in a project with no .gitignore yet: it
+// must be ignored locally, so the guard keeps it and the tree stays clean.
+{
+  const assert = (await import('node:assert/strict')).default;
+  const D = R + '-discuss'; fs.rmSync(D, { recursive: true, force: true }); fs.mkdirSync(D);
+  const shD = (c) => execSync(c, { cwd: D, encoding: 'utf8' });
+  fs.writeFileSync(D + '/DESIGN.md', 'design');
+  shD('git init -q && git add -A && git -c user.name=t -c user.email=t@t commit -qm init');
+  const goodD = shD('git rev-parse HEAD').trim();
+  ensureInbox(D); ensureInbox(D);
+  fs.writeFileSync(D + '/discussion.md', 'notes'); fs.writeFileSync(D + '/stray.md', 'x');
+  const g = enforce(D, goodD, ['discussion.md']);
+  assert.deepEqual(g.reverted, ['stray.md']);
+  assert.ok(fs.existsSync(D + '/inbox/README.md'), 'inbox/README.md survives the guard');
+  assert.equal(shD('git status --porcelain'), '?? discussion.md\n');
+  assert.equal(fs.readFileSync(D + '/.git/info/exclude', 'utf8').split('\n').filter((l) => l === 'inbox/').length, 1);
+  console.log('discuss inbox: ok');
+}
