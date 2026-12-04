@@ -151,7 +151,9 @@ can't be changed. Checks are declarative:
 - **Regions**: a rectangle (`x0`, `y0`, `x1`, `y1`, fractions) with any of:
   `minTexture` / `maxTexture` (mean brightness difference between
   neighbouring pixels: a missing or flat surface scores near 0, detailed
-  surfaces 0.1 and up), `meanMin` / `meanMax` (`[r, g, b]`, `null` for no
+  surfaces 0.1 and up; noise, gaps, loose triangles and flicker score high
+  too, so texture shows that something detailed is there, never that it
+  looks right), `meanMin` / `meanMax` (`[r, g, b]`, `null` for no
   limit), `minDiff` (list of `[a, b, min]`: mean channel a minus channel b,
   with 0 red, 1 green, 2 blue, is at least min), `maxHoles` (count of
   magenta pixels; useful if your demo has a debug mode that paints gaps
@@ -238,6 +240,10 @@ Writing good checks:
   feature's own measures are expected to fail until it's built.
 - Prefer direction and range checks with wide margins over exact values.
 - Choose viewpoints that actually show the feature being checked.
+- **Keep a close view where the measures can't see a break.** If the
+  feature could be broken in a way texture and brightness can't tell
+  (torn or gappy geometry, z-fighting, flicker), keep a view that shows it
+  up close, with a simple measure, so the reviewer can see it.
 
 ## worklist.md
 

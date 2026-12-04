@@ -43,7 +43,8 @@ How to do it, in about 10 minutes:
 4. **Write `verdict.md` straight away.**
 
 Don't re-measure, recompute or re-derive anything: the checks have done
-the measuring. Keep your thinking short. If you can't see a problem,
+the measuring. A passing check shows that something is there, not that it
+looks right. Keep your thinking short. If you can't see a problem,
 accept. Send back only for something specific that is missing or visibly
 wrong (including anything torn or broken, even if the task doesn't
 mention it), not for things later tasks will add.
