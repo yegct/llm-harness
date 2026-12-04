@@ -316,11 +316,13 @@ Options:
   run").
 - `--skip-preflight`: don't repeat the preflight (it costs a minute).
 
-Session time limits are 6 hours for implementation and 1 hour for every
-other session. To change them, set `HARNESS_LIMITS` before starting, in
-minutes, for example `HARNESS_LIMITS="planning=90,implement=300"` (phases:
-planning, plan, implement, verdict, replan, split, rethink, dispute,
-final-review, showcase).
+Session time limits are 6 hours for implementation, 2 hours for the
+initial planning and for each task's plan, and 1 hour for every other
+session. To change them, set `HARNESS_LIMITS` before starting, in
+minutes, for example
+`HARNESS_LIMITS="initial-planning=90,implement=300"` (phases:
+initial-planning, plan, implement, verdict, replan, split, rethink,
+dispute, final-review, showcase, reopen).
 
 The run starts with the **preflight**: the GPU renders, opencode answers,
 image input works, and (with `HARNESS_LLM_URL`) the server's speed and
