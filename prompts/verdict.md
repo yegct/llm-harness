@@ -19,19 +19,34 @@ This directory contains everything you may use:
 {{RETIRED}}
 You can't see the code, on purpose.
 
+The screenshots are attached **in this order**:
+
+{{SHOTS}}
+
+If you're unsure which picture is which, open it from `shots/` by name.
+
 How to do it, in about 10 minutes:
 
-1. Read `task.md` and `changes.md`. Skim `DESIGN.md`.
-2. Look at each attached screenshot **once**. Ask: does it show what the
-   task says it should? Is anything missing, broken, blank, wrongly
-   coloured, stretched or out of place? Does the change summary claim
-   something the screenshots don't show?
-3. **Write `verdict.md` straight away.**
+1. Read `task.md`. Skim `DESIGN.md`. **Don't read `changes.md` yet.**
+2. Look at each screenshot **once**, and in your reply write two or three
+   lines per screenshot, by name, saying in your own words what it shows,
+   including anything odd. Ask: does it show what the task says it should?
+   Is anything missing, broken, blank, wrongly coloured, stretched or out
+   of place? Is any surface that should be solid **torn**: gaps, loose or
+   floating pieces, stray spikes, holes, things seen through other things?
+   Faceted or low-poly is fine; torn is not.
+3. Now read `changes.md` and compare it with what you wrote. Does it claim
+   something the screenshots don't show? Does it report a large change to
+   something outside the task (a light made several times stronger, a
+   camera moved, a colour changed) to keep a check passing? That bends the
+   scene to fit a check: send back, unless the task asked for the change.
+4. **Write `verdict.md` straight away.**
 
 Don't re-measure, recompute or re-derive anything: the checks have done
 the measuring. Keep your thinking short. If you can't see a problem,
-accept. Send back only for something specific the task asked for that is
-missing or visibly wrong, not for things later tasks will add.
+accept. Send back only for something specific that is missing or visibly
+wrong (including anything torn or broken, even if the task doesn't
+mention it), not for things later tasks will add.
 
 `verdict.md`'s first line must be exactly one of:
 

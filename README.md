@@ -428,7 +428,9 @@ the same command again. The same goes for a harness problem in the checks.
    any change the session wasn't allowed to make.
 3. **Verdict**: a fresh, sceptical session sees only the design, the task,
    the checks and their results, the screenshots and a short change summary
-   (no code), and accepts or sends back.
+   (no code), and accepts or sends back. It describes each screenshot (named,
+   in order) in its own words before it reads the change summary, so the
+   summary can't tell it what to see.
 4. **Replan**: after an accept (or a skip), a session with the wide view
    updates the worklist and applies your notes. If it runs out of time (or
    its changes are rejected), your notes are handed to the next replanning
