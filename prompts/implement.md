@@ -42,5 +42,11 @@ As you work:
 - Record anything a future session should know in `LESSONS.md` (platform
   facts only; see "LESSONS.md" in `AGENTS.md`).
 
-Time limit: {{LIMIT}} (run `harness time`). At the limit the session is
-stopped; work since the last passing check may be lost.
+**Pace.** This task is estimated at {{ESTIMATE}} in all (planning,
+implementing and review); aim to have it passing well within that. The
+session is stopped at {{LIMIT}} (run `harness time`); the time beyond your
+estimate is a safety margin for a task that turns out harder than planned,
+not a budget to fill. This is a pace to keep, not a deadline: getting the
+checks to pass properly still comes first, so don't cut corners, give up
+on part of the task or dispute a check to save time. At the limit, work
+since the last passing check may be lost.
