@@ -19,6 +19,12 @@ As you work:
 
 - Change only files in `src/`, plus `tasks/{{ID}}/attempt-log.md`,
   `tasks/{{ID}}/changes.md`, `LESSONS.md` and `questions.md`.
+- **Everything about the checks is in `AGENTS.md`**: what each measure
+  computes and on what scale. Don't read the harness's source code, and
+  don't write scripts to re-measure the screenshots:
+  `harness check --view <name>` prints every measured value of the views
+  it runs, and the annotated screenshots show them where they are
+  measured.
 - **Keep an attempt log** in `tasks/{{ID}}/attempt-log.md`: append a few
   lines whenever you learn something and at least every 30 minutes: what
   you tried, what worked, what didn't and why, which scratch scripts are

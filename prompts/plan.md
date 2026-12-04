@@ -33,6 +33,11 @@ Write two files, in this order, and change nothing else (except
    - measure regions rather than points, and never work out screen
      positions by hand or with a script (see "Writing good checks" in
      `AGENTS.md`): if a check needs that, choose a different check;
+   - **compare rather than pin colours**: say brightness and colour as a
+     comparison with another area of the same view (`brighterThan`,
+     `darkerThan`, `differsFrom`) or a colour family (`minDiff`), and keep
+     `meanMin`/`meanMax` for wide sanity bounds. The lighting, fog and
+     tone mapping decide the exact colours, and later tasks change them;
    - **look at where your checks land**: the draft check saves each view
      as `<view>-annotated.png` too, with every region outlined and every
      pixel check marked and labelled. Open them and make sure each outline

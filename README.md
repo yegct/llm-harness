@@ -455,7 +455,10 @@ the earlier measures that look where its own checks look, from the same
 viewpoint, so it can decide for each one before the checks are locked. If
 the implementer meets one later, it disputes it rather than tuning
 lighting or other objects to get past it. The reviewer sees every
-retirement.
+retirement. To keep such clashes rare, checks say brightness and colour as
+comparisons between two areas of the same screenshot (brighter than,
+darker than, stands out from), which survive later changes to lighting,
+fog and exposure, and keep absolute colour limits for wide sanity bounds.
 
 **Annotated screenshots**: wherever checks run, each view's screenshot also
 comes as `<view>-annotated.png`, with every region outlined and every pixel

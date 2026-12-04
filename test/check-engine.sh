@@ -44,6 +44,17 @@ EOF
 
 out="$($H check 2>&1)"; expect "no current task is a harness error" 'no current task' "$out"
 out="$($H check --draft tasks/t001/checks.json 2>&1)"; expect "draft shows values" 'probe "cube turned 1 radian": 1 ' "$out"; expect "draft result" 'RESULT: DRAFT all measures pass' "$out"
+# Comparisons with another area of the same screenshot: the lit cube against the dark background corner.
+echo '{"views":[{"name":"cmp","actions":[{"step":2}],"regions":[
+  {"label":"cube brighter than the corner","x0":0.45,"y0":0.4,"x1":0.55,"y1":0.6,"brighterThan":{"x0":0,"y0":0,"x1":0.1,"y1":0.1,"by":10}},
+  {"label":"cube stands out from the corner","x0":0.45,"y0":0.4,"x1":0.55,"y1":0.6,"differsFrom":{"x0":0,"y0":0,"x1":0.1,"y1":0.1,"by":10}},
+  {"label":"cube darker than the corner (wrong)","x0":0.45,"y0":0.4,"x1":0.55,"y1":0.6,"darkerThan":{"x0":0,"y0":0,"x1":0.1,"y1":0.1,"by":10}}]}]}' > tasks/t001/compare.json
+out="$($H check --draft tasks/t001/compare.json 2>&1)"
+expect "brighterThan passes and shows both brightnesses" 'region "cube brighter than the corner": mean rgb\([0-9,]+\), brightness [0-9.]+, .*brighterThan: [0-9.]+ above the area.s brightness 4[0-9.]* \(want 10\+ above\) ok' "$out"
+expect "differsFrom passes" 'region "cube stands out from the corner": .*differsFrom: differs by [0-9]+ from rgb\([0-9,]+\) \(want 10\+\) ok' "$out"
+expect "darkerThan fails with both values" 'FAIL: \[cmp\] region "cube darker than the corner \(wrong\)".*is [0-9.]+ above the comparison area.s 4[0-9.]*; must be at least 10 below \(darkerThan\)' "$out"
+[ -s scratch/checks/t001/draft/shots/cmp-annotated.png ] && ok "comparison annotated" || bad "comparison annotated ($(ls scratch/checks/t001/draft/shots/ 2>&1 | tr '\n' ' '))"
+rm tasks/t001/compare.json
 lock t001
 out="$($H check 2>&1)"; expect "full check passes" 'RESULT: PASS' "$out"; expect "banked" 'Banked' "$out"
 git rev-parse -q --verify refs/harness/banked/t001 >/dev/null && ok "bank ref exists" || bad "bank ref exists"

@@ -125,7 +125,9 @@ can't be changed. Checks are declarative:
       "probes":  [ {"label": "camera moved forward", "js": "window.__demo.camera().z", "max": -10} ],
       "pixels":  [ {"label": "sky at the top is blue", "x": 0.5, "y": 0.05, "rgb": [90, 140, 220], "tolerance": 40} ],
       "regions": [ {"label": "ground is drawn and textured", "x0": 0, "y0": 0.6, "x1": 1, "y1": 1,
-                    "minTexture": 0.05, "minDiff": [[0, 2, 0]]} ],
+                    "minTexture": 0.05, "minDiff": [[0, 2, 0]]},
+                   {"label": "lit window brighter than the wall beside it", "x0": 0.45, "y0": 0.3, "x1": 0.55, "y1": 0.4,
+                    "brighterThan": {"x0": 0.3, "y0": 0.3, "x1": 0.42, "y1": 0.4, "by": 30}} ],
       "frameTime": true,
       "keep": true
     }
@@ -149,16 +151,25 @@ can't be changed. Checks are declarative:
   screen from the top left), as `rgb` (or `rgbJs`: JavaScript returning
   `[r, g, b]`), with a per-channel `tolerance`.
 - **Regions**: a rectangle (`x0`, `y0`, `x1`, `y1`, fractions) with any of:
-  `minTexture` / `maxTexture` (mean brightness difference between
-  neighbouring pixels: a missing or flat surface scores near 0, detailed
-  surfaces 0.1 and up; noise, gaps, loose triangles and flicker score high
-  too, so texture shows that something detailed is there, never that it
-  looks right), `meanMin` / `meanMax` (`[r, g, b]`, `null` for no
-  limit), `minDiff` (list of `[a, b, min]`: mean channel a minus channel b,
-  with 0 red, 1 green, 2 blue, is at least min), `maxHoles` (count of
-  magenta pixels; useful if your demo has a debug mode that paints gaps
-  magenta), `maxDxOverDy` (horizontal over vertical pixel difference; high
-  values mean vertical stripes).
+  `minTexture` / `maxTexture` (the mean brightness difference between
+  neighbouring pixels, in brightness levels 0-255: a missing or flat
+  surface scores near 0, detailed surfaces 0.1 and up; noise, gaps, loose
+  triangles and flicker score high too, so texture shows that something
+  detailed is there, never that it looks right), `meanMin` / `meanMax`
+  (`[r, g, b]`, `null` for no limit), `minDiff` (list of `[a, b, min]`:
+  mean channel a minus channel b, with 0 red, 1 green, 2 blue, is at least
+  min), `maxHoles` (count of magenta pixels; useful if your demo has a
+  debug mode that paints gaps magenta), `maxDxOverDy` (horizontal over
+  vertical pixel difference; high values mean vertical stripes).
+- **Comparisons**: a region can also be compared with another area of the
+  same screenshot, given as `{"x0", "y0", "x1", "y1", "by"}`:
+  `brighterThan` (the region's mean brightness, 0-255, is at least `by`
+  above the area's), `darkerThan` (at least `by` below it), `differsFrom`
+  (its mean colour differs from the area's by at least `by` in some
+  channel: the feature stands out from what is around it). A comparison
+  still holds when later tasks change the lighting, fog or exposure; an
+  absolute colour limit doesn't. Brightness is 0.2126 red + 0.7152 green +
+  0.0722 blue.
 - `frameTime: true` measures the frame time at this view (median of three
   runs) against the project's limit.
 - `keep: true` (at most 2 views per task) re-runs the view in every later
@@ -216,8 +227,9 @@ Writing good checks:
   a field is valid? Write it and run the draft check; it answers in seconds.
 - **For a new feature, measure regions, not points.** Use a region large
   enough that it shows the feature wherever a reasonable implementation
-  puts it: texture (`minTexture`), brightness (`meanMin`/`meanMax`) or
-  contrast between two regions, or the change from the current build. Add
+  puts it: texture (`minTexture`), contrast with what is around it
+  (`brighterThan`, `darkerThan`, `differsFrom`) or colour family
+  (`minDiff`). Add
   probes of the scene's state (a setting is on, an object exists, a value
   is in range). Use a pixel check only where its position is obvious
   without arithmetic (the middle of the screen, the middle of an object
@@ -229,21 +241,31 @@ Writing good checks:
   every check run also saves `<view>-annotated.png`, the screenshot with
   each region outlined and each pixel check marked, labelled, and coloured
   by result. Place and adjust regions by looking at those.
+- **Compare; don't pin colours.** The colour that reaches the screen comes
+  out of the lights, fog, materials, tone mapping and colour space, so you
+  can't predict it, and later tasks will change it. Say what the task
+  means as a comparison ("the lit side is brighter than the shadow side":
+  `brighterThan`; "the beam stands out from the night sky":
+  `differsFrom`) or a colour family (`minDiff`). Use `meanMin` and
+  `meanMax` only as wide sanity bounds (not black, not blown out to
+  white). **Never work out colours by calculation**, by hand or by script
+  (light intensities, tone-mapping curves, colour-space conversions): if a
+  check needs that, it's the wrong check.
 - **Don't pin the implementation to make a check predictable.** Sizes,
   counts, colours and positions are the implementer's choice unless the
   design document fixes them; checks that only pass for one exact choice
   are too tight.
 - **Don't plan around later tasks.** Keep the views that show this task's
   work plainly. Don't try to predict what later tasks will change: a later
-  task that deliberately changes what a kept view sees retires that view
-  itself (`retire.json`).
+  task that deliberately changes what a kept view sees retires that view,
+  or the measures it invalidates, itself (`retire.json`).
 - **A new feature's thresholds come from what the task means, not from
   measurements.** The feature doesn't exist yet, so its values can't be
   measured, and you must not build it early to measure them. Use wide
   ranges, colour families ("clearly reddish": red minus blue at least 40),
-  comparisons ("darker than the lit floor"), directions ("the camera moved
-  forward by roughly 5 to 7 units"), and changes from what exists now.
-  Never so tight that a correct result could fail.
+  comparisons ("darker than the lit floor": `darkerThan`), directions
+  ("the camera moved forward by roughly 5 to 7 units"), and changes from
+  what exists now. Never so tight that a correct result could fail.
 - **What the draft check is for:** run `harness check --draft` to confirm
   the checks are valid, that each viewpoint shows what you intend, that
   values which already exist (the scene so far, the regression views)
