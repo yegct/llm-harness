@@ -1,6 +1,7 @@
 {
   "name": "llm-harness",
   "version": "0.1.0",
+  "license": "MIT",
   "private": true,
   "description": "Generic prompt-to-finished-project harness for browser tech demos built by local LLMs through opencode",
   "type": "module",

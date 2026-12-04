@@ -592,3 +592,10 @@ Tests (no model needed; with software rendering outside the laptop, set
 `node test/mechanics.test.mjs`, `node test/session.test.mjs`,
 `node --test test/offlimits.test.mjs`, and the
 end-to-end runs `test/e2e.sh` and `test/e2e2.sh`.
+
+## License
+
+MIT, copyright (c) 2026 Chris Thompson: see `LICENSE`. The harness's
+dependencies are installed, not included: three.js and esbuild are under
+the MIT license, Playwright under Apache-2.0, and the Chromium that
+Playwright downloads under its own licenses.
