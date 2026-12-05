@@ -317,18 +317,19 @@ Options:
 - `--skip-preflight`: don't repeat the preflight (it costs a minute).
 
 Session time limits are 6 hours for implementation, 2 hours for the
-initial planning, for each task's plan and for judging a check dispute,
-and 1 hour for every other session. To change them, set `HARNESS_LIMITS`
-before starting, in minutes, for example
+initial planning, for each task's plan, for judging a check dispute and
+for splitting a task, and 1 hour for every other session. To change them,
+set `HARNESS_LIMITS` before starting, in minutes, for example
 `HARNESS_LIMITS="initial-planning=90,implement=300"` (phases:
 initial-planning, plan, implement, verdict, replan, split, rethink,
 dispute, final-review, showcase, reopen). Each prompt asks the model to
 aim for a quarter to a half of its limit and calls the rest a safety
 margin; where the session writes a working file, it is also asked for a
-first complete version within about a sixth of the limit. The verdict
-and dispute prompts name a fixed, shorter target: about 10 minutes, and
-15 to 30 minutes. Implementation is asked to keep pace with the task's
-estimate instead, without cutting corners to do so.
+first complete version within about a sixth of the limit. The verdict,
+dispute and split prompts name a fixed, shorter target: about 10 minutes
+for a verdict, 15 to 30 for a dispute or a split. Implementation is asked
+to keep pace with the task's estimate instead, without cutting corners to
+do so.
 
 The run starts with the **preflight**: the GPU renders, opencode answers,
 image input works, and (with `HARNESS_LLM_URL`) the server's speed and

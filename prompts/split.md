@@ -3,9 +3,15 @@
 Task **{{ID}}: {{TITLE}}** has failed: {{REASON}}. It is probably too big
 or too risky to do in one go. Your job is to split it into **2 to 5 smaller
 pieces**. Read `AGENTS.md` first, then `DESIGN.md`, `approach.md`,
-`LESSONS.md`, `worklist.md`, and everything in `tasks/{{ID}}/`: the plan,
-the attempt log, the saved patches of failed attempts (`attempt-*.patch`)
-and any verdicts. They tell you what was tried and what went wrong.
+`LESSONS.md`, `worklist.md`, and in `tasks/{{ID}}/` the plan, the attempt
+log and any verdicts. They tell you what was tried and what went wrong.
+
+**Don't diagnose the failure.** You are cutting the task into smaller
+steps, not fixing the attempt: a few minutes on where the attempts got
+stuck and which parts worked is enough. The reason above and the verdicts
+usually say it. Skim the saved patches of failed attempts
+(`attempt-*.patch`) only to see which parts worked; don't study them line
+by line, run the code or debug it.
 
 Edit **`worklist.md`**: remove `{{ID}}` and put its pieces at the top, in
 order, with IDs **{{ID}}a**, **{{ID}}b**, ... (up to {{ID}}e). Each piece is
@@ -19,7 +25,7 @@ Also write `tasks/{{ID}}/split.md`: why it failed and how the pieces avoid
 that (under 30 lines). You may update `LESSONS.md` and `questions.md`.
 Change nothing else, and don't write code. {{RETRY}}
 
-Put the pieces in `worklist.md` within about {{DRAFT}}, then refine them
-and write `split.md`. Aim to finish within {{TARGET}}. The session is
-stopped at {{LIMIT}}; the time beyond the target is a safety margin, not a
-budget to fill. When done, stop.
+Put the pieces in `worklist.md` within about 10 minutes, then refine them
+and write `split.md`. Aim to finish within 15 to 30 minutes. The session
+is stopped at {{LIMIT}}; that is a safety margin for an unusually hard
+case, not a budget to fill. When done, stop.
