@@ -16,13 +16,14 @@ by line, run the code or debug it.
 Edit **`worklist.md`**: remove `{{ID}}` and put its pieces at the top, in
 order, with IDs **{{ID}}a**, **{{ID}}b**, ... (up to {{ID}}e). Each piece is
 one step that can be checked on its own and is worth keeping on its own
-(about 1 to 2 hours); together they do what `{{ID}}` was meant to do. Use
-what the attempts learnt: if part of an attempt worked, a piece can say
-"apply the working part of attempt-1.patch". Other tasks that depended on
-`{{ID}}` must now depend on its last piece.
+(about 1 to 2 hours of implementation); together they do what `{{ID}}` was
+meant to do. Use what the attempts learnt: if part of an attempt worked, a
+piece can say so roughly, such as "apply the camera part of
+attempt-1.patch"; the implementer works out the details. Other tasks that
+depended on `{{ID}}` must now depend on its last piece.
 
-Also write `tasks/{{ID}}/split.md`: why it failed and how the pieces avoid
-that (under 30 lines). You may update `LESSONS.md` and `questions.md`.
+Also write `tasks/{{ID}}/split.md`: where the attempts got stuck, in a
+few lines, and how the pieces get past it (under 30 lines in all). You may update `LESSONS.md` and `questions.md`.
 Change nothing else, and don't write code. {{RETRY}}
 
 Put the pieces in `worklist.md` within about 10 minutes, then refine them
