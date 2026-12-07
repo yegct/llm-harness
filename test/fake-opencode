@@ -6,6 +6,9 @@
 //   FAKE_MODE=sleep       sleep FAKE_SLEEP seconds (default 3600)
 //   FAKE_MODE=overflow    print "Context size has been exceeded" repeatedly
 //   FAKE_MODE=fail        exit 1 at once (like a wrong model name)
+//   FAKE_MODE=steps       FAKE_STEPS steps (default 5), FAKE_STEP_MS apart
+//                         (default 500), each saying its session and message
+//   --session <id>        continue that session (its id is reused)
 //   FAKE_STEP_OUTPUT=n    output tokens reported per step (default 50)
 //   FAKE_SCRIPT=file.mjs  import it and call its default export with
 //                         { args, message, cwd, prompt, files, model, emit, sh }
@@ -19,14 +22,15 @@ import { pathToFileURL } from 'node:url';
 const args = process.argv.slice(2);
 if (args[0] !== 'run') { console.error('fake-opencode: only "run" is supported'); process.exit(2); }
 const files = [];
-let model = null;
+let model = null, resumed = null;
 for (let i = 1; i < args.length; i++) {
   if (args[i] === '-f') files.push(args[++i]);
   else if (args[i] === '-m') model = args[++i];
+  else if (args[i] === '--session') resumed = args[++i];
   else if (['--title', '--format', '--log-level'].includes(args[i])) i++;
 }
 const message = args[args.length - 1];
-const session = `ses_fake${process.pid}`;
+const session = resumed || `ses_fake${process.pid}`;
 const emit = (type, part) => process.stdout.write(JSON.stringify({ type, timestamp: Date.now(), sessionID: session, part: { sessionID: session, type, ...part } }) + '\n');
 const step = (text) => {
   emit('step_start', {});
@@ -35,7 +39,7 @@ const step = (text) => {
 };
 
 // The prompt file the message points to, if any.
-const m = message.match(/Read (?:the file )?(\S+?\.md)\b/);
+const m = message.match(/read (?:the file )?(\S+?\.md)\b/i);
 const promptPath = m ? resolve(process.cwd(), m[1]) : null;
 const prompt = promptPath && existsSync(promptPath) ? readFileSync(promptPath, 'utf8') : '';
 
@@ -56,6 +60,14 @@ if (mode === 'overflow') {
   step('working');
   for (let i = 0; i < 100; i++) { console.error('Error: Context size has been exceeded.'); await new Promise((r) => setTimeout(r, 300)); }
   process.exit(1);
+}
+if (mode === 'steps') {
+  const n = Number(process.env.FAKE_STEPS || 5);
+  for (let i = 1; i <= n; i++) {
+    await new Promise((r) => setTimeout(r, Number(process.env.FAKE_STEP_MS || 500)));
+    step(`step ${i} of session ${session}${resumed ? ' (resumed)' : ''}: ${message.slice(0, 40)}`);
+  }
+  process.exit(0);
 }
 if (mode === 'sleep') {
   step('thinking for a long time');

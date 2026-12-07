@@ -1,7 +1,8 @@
 // fake-model2.mjs - a second scripted model, for the runner's less common
 // paths: the guard (forbidden edits and commits), banking, the time limit
-// and an immediate split, a rewind requested by a note, a stop note, and
-// resuming after an interrupt (driven by test/e2e2.sh).
+// and an immediate split, a rewind requested by a note, a stop note, a pause
+// in the middle of a session, and resuming after an interrupt (driven by
+// test/e2e2.sh).
 import { readFileSync, writeFileSync, mkdirSync, existsSync, cpSync, appendFileSync, utimesSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -44,6 +45,15 @@ export default async function ({ prompt, message, cwd, step, sh }) {
     }
     if (id === 't002') { await new Promise((r) => setTimeout(r, 30000)); return step('slow'); }
     if (id === 't004' && once('t004-slow')) { await new Promise((r) => setTimeout(r, 12000)); }
+    // t003's first attempt asks for a pause, then keeps working step by step
+    // until the runner stops it; e2e2.sh sends "continue" and the session
+    // resumes (with --session), getting on with the task as below.
+    if (id === 't003' && once('pause-note')) {
+      note('pause.md', 'pause\n');
+      for (let i = 0; i < 120; i++) { await new Promise((r) => setTimeout(r, 500)); step(`working, step ${i + 1}`); }
+      return step('never paused');
+    }
+    if (/You were paused/.test(message)) w(`scratch/resumed-${id}`, `${process.argv.join(' ')}\n`);
     appendFileSync(join(cwd, 'src/main.js'), `\nwindow.__demo.${id} = true;\n`);
     if (id === 't003' && once('redo-note')) note('redo.md', 'redo from t002a\nabout: t002a\nRedo the second step.\n');
     if (id === 't004' && once('stop-note')) note('stop.md', 'stop\n');

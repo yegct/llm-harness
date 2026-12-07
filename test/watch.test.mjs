@@ -1,7 +1,7 @@
 // watch.test.mjs - what `harness watch` draws, from a small fake project.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, utimesSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, utimesSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { loadData, render, sessionLogLines, wastedWork, clip, visible, paint } from '../lib/watch.mjs';
@@ -58,6 +58,23 @@ test('the top lines say where the session stands and what needs attention', () =
   assert.match(top, /quiet 12 min/);
   assert.match(top, /1 open question · 1 note waiting/);
   assert.doesNotMatch(top, /no update/);
+});
+
+test('paused mid-session: the time paused is not counted, and c continues', () => {
+  const root = project();
+  const f = join(root, 'run', 'live.json');
+  const live = JSON.parse(readFileSync(f, 'utf8'));
+  live.state = 'PAUSED (mid-session: t002 implement-1)';
+  Object.assign(live.session, { pausedSecs: 600, pausedAt: ago(15), lastEventAt: ago(16) });
+  live.step = null;
+  writeFileSync(f, JSON.stringify(live));
+  const d = loadData(root);
+  const top = draw(d, 0).slice(0, 4).join('\n');
+  assert.match(top, /PAUSED \(mid-session: t002 implement-1\) · t002 implement-1 · 50 min of 6 h/);
+  assert.match(top, /paused: c on the Inbox screen continues/);
+  assert.doesNotMatch(top, /quiet|no update/);
+  assert.match(draw(d, 3).join('\n'), /Time\s+50 min of 6 h; paused for 15 min/);
+  assert.match(draw(d, 4).join('\n'), /p pause · c continue/);
 });
 
 test('the screens, in order: status, runner log, session log, metrics, inbox', () => {

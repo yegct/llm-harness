@@ -388,8 +388,8 @@ the model's open questions in full and the notes waiting in `inbox/`, and
 writes notes: `a` answers a question and `n` writes a note, each in
 `$EDITOR` (else `nano`; with neither it refuses), from a template whose
 instructions below a scissors line are removed (a note left empty isn't
-sent); `c`, `w` and `s` send `continue`, `wrap up` and `stop` after a
-`y`. Notes arrive in `inbox/` whole (written under a hidden name, then
+sent); `p`, `c`, `w` and `s` send `pause`, `continue`, `wrap up` and
+`stop` after a `y`. Notes arrive in `inbox/` whole (written under a hidden name, then
 renamed), in the format below. Keys: 1-5 or Tab, arrows, PgUp/PgDn, Home,
 End (follows a log again), q. `NO_COLOR` turns colours off.
 
@@ -443,6 +443,26 @@ the inbox once a minute; resume with a note whose first line is:
   then do the showcase, final build and report (no final review).
 - `stop`: commit and stop. `wrap up` and `stop` also work while the run is
   going: they take effect at the next task boundary.
+
+**Pausing now**: a note whose first line is `pause` (or `p` on the
+`harness watch` Inbox screen) pauses in the middle of a task. The model
+finishes the step it is on, meaning one request to the model and its tool
+calls. The runner then stops opencode and leaves the session's work in the
+working tree, uncommitted. If a step runs on for 15 minutes after the note,
+the session is stopped anyway and that step is redone.
+
+While paused, the runner checks the inbox every few seconds:
+- `continue` resumes the same opencode session (`opencode run --session`),
+  so the model keeps its context. Time spent paused doesn't count against
+  the session's limit or the budget. Resuming makes the model server read
+  the whole conversation again, which can take a few minutes on a local
+  model.
+- `stop` ends the run there. The interrupted work is set aside at the next
+  start, as after Ctrl-C.
+
+A pause lasts only while the runner keeps running. If the runner is killed
+while paused, it behaves like Ctrl-C. A `pause` sent between sessions
+pauses at the next task boundary.
 
 **Ctrl-C** stops at once: the current session is killed and nothing more is
 committed. Run the same `harness run` command again to continue: the runner

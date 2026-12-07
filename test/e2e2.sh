@@ -12,6 +12,8 @@ printf '# Flags\n' > DESIGN.md
 git add -A && git commit -qm Design && git remote add origin "$W/origin2.git" && git push -q -u origin main 2>/dev/null
 export OPENCODE="$HROOT/test/fake-opencode" FAKE_SCRIPT="$HROOT/test/fake-model2.mjs" HARNESS_FAST_PERF=1 HARNESS_LIMITS="implement=0.25,plan=0.25"
 export E2E_RUN_ID=$$
+# A "pause" note is noticed within a second (instead of ten).
+export HARNESS_PAUSE_PEEK_SECONDS=1
 run() { "$HROOT/bin/harness" run --model fake/model --think-model fake/model --skip-preflight "$@"; echo "runner exit: $?"; }
 # Start the runner and interrupt it (Ctrl-C) once a given line appears in its log.
 run_and_interrupt() {
@@ -20,7 +22,12 @@ run_and_interrupt() {
   for i in $(seq 1 600); do [ "$(grep -c "$marker" logs/runner.log 2>/dev/null || echo 0)" -gt "${before:-0}" ] && break; sleep 1; done
   sleep 3; pkill -INT -f 'harness run --model fake/model'; wait $rp
 }
-echo "=== first run: interrupted during t003's review"
+# t003's first attempt asks for a pause: answer "continue" once the runner has paused.
+( for i in $(seq 1 900); do
+    if grep -q 'PAUSED in the middle of t003 implement-1' logs/runner.log 2>/dev/null; then sleep 2; printf 'continue\n' > inbox/zz-continue.md; break; fi
+    sleep 1
+  done ) &
+echo "=== first run: paused and resumed during t003's first attempt; interrupted during t003's review"
 run_and_interrupt 't003 verdict-1: session started'
 echo "=== status after interrupt"; git status --short | head; git log --oneline -1
 echo "=== second run: resumes at the review; interrupted during t004's slow first attempt"
@@ -42,6 +49,10 @@ expect "stopped by the note, then finished" "grep -qP '\tstopped\t' run/state.ts
 expect "t004's timed-out plan salvaged" "grep -qP 't004\tplan-salvaged' run/state.tsv && grep -q 'Written by the runner' tasks/t004/plan.md"
 expect "oversized LESSONS.md rejected, and replanning told" "grep -qP '\tlessons-rejected\t' run/state.tsv && grep -q 'were discarded for being over the limit' archive/model-run-1/logs/t004/replan-prompt.md"
 expect "resumed at t003's review instead of redoing it" "grep -q 't003: attempt 1 passed its checks before the restart; reviewing it now' archive/model-run-1/logs/runner.log && [ \$(grep -c 't003 implement-1: session started' archive/model-run-1/logs/runner.log) -eq 2 ]"
+expect "paused mid-session, resumed the same opencode session" "grep -q 'Resumed by \"continue\": t003 implement-1 carries on (opencode session ses_fake' archive/model-run-1/logs/runner.log && grep -q -- '--session ses_fake' scratch/resumed-t003 archive/*/scratch/resumed-t003 2>/dev/null"
+# The rewind drops t003's events from the run branch; they are on its archive branch.
+allstate() { for b in $(git for-each-ref --format='%(refname:short)' refs/heads); do git show "$b:run/state.tsv" 2>/dev/null; done; }
+expect "pause events recorded; the notes it acted on filed as held" "allstate | grep -qP '\tpaused\treason=note;during=implement-1' && allstate | grep -qP '\tresumed\tafter=note;by=continue;during=implement-1' && allstate | grep -qP '\tcontrol\tpause;file=[^\t]*;held=1' && allstate | grep -qP '\tcontrol\tcontinue;file=[^\t]*;held=1'"
 expect "pushed" "[ \"\$(git rev-parse HEAD)\" = \"\$(git -C $W/origin2.git rev-parse model/run-1)\" ]"
 expect "archive locked" "[ \"$archmode\" = 0 ]"
 echo "e2e2: $fails failure(s)"

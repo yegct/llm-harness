@@ -80,7 +80,7 @@ test('the Inbox screen lists open questions in full and waiting notes', () => {
   assert.doesNotMatch(text, /Q001/);
   assert.match(text, /fog\.md {2}\d+ s old {2}about: general/);
   assert.doesNotMatch(text, /half/);
-  assert.match(text, /a answer · n note · c continue · w wrap up · s stop/);
+  assert.match(text, /a answer · n note · p pause · c continue · w wrap up · s stop/);
   assert.match(text, /2 open questions · 1 note waiting/);
 });
 
@@ -116,6 +116,16 @@ test('in a terminal: answer a question in the editor, then send stop after a y',
   assert.equal(readFileSync(join(root, 'inbox', stop), 'utf8'), 'stop\n');
   assert.match(r.out, /Nothing sent\./, 'the first s was answered n');
   assert.match(r.out, /Wrote inbox\/\S+-stop\.md/);
+});
+
+test('in a terminal: p sends pause after a y', { timeout: 30000 }, async () => {
+  const root = project();
+  const r = await runWatch(root, {}, ['5', 'p', 'y', 'q']);
+  assert.equal(r.code, 0, r.out.slice(-2000));
+  assert.match(r.out, /Send "pause"\? y sends it/);
+  const notes = readdirSync(join(root, 'inbox')).filter((f) => f.endsWith('-pause.md'));
+  assert.equal(notes.length, 1, `notes: ${readdirSync(join(root, 'inbox')).join(', ')}`);
+  assert.equal(readFileSync(join(root, 'inbox', notes[0]), 'utf8'), 'pause\n');
 });
 
 test('in a terminal: with no editor at all, writing a note is refused', { timeout: 30000 }, async () => {
