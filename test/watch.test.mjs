@@ -1,0 +1,130 @@
+// watch.test.mjs - what `harness watch` draws, from a small fake project.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, mkdirSync, writeFileSync, utimesSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { loadData, render, sessionLogLines, wastedWork, clip, visible, paint } from '../lib/watch.mjs';
+
+const NOW = Date.parse('2026-12-07T13:10:00Z');
+const ago = (min) => new Date(NOW - min * 60000).toISOString();
+
+function project({ live = true, updatedMinAgo = 0.2 } = {}) {
+  const root = mkdtempSync(join(tmpdir(), 'watch-'));
+  for (const d of ['run', 'logs/t001', 'logs/t002', 'inbox']) mkdirSync(join(root, d), { recursive: true });
+  writeFileSync(join(root, 'run', 'state.tsv'), [
+    '# time\ttask\tevent\tdetail',
+    `${ago(300)}\tt001\tphase\tphase=plan;secs=3600;in=1;out=1000;exit=0`,
+    `${ago(200)}\tt001\tphase\tphase=implement-1;secs=7200;in=1;out=5000;exit=0;steps=10;tools=12;ctxMax=40000;compactions=0;reasoning=0.5;tps=20;longestStep=120;checks=3`,
+    `${ago(199)}\tt001\tattempt-ended\tn=1;result=timeout;secs=7200`,
+    `${ago(100)}\tt001\tphase\tphase=implement-2;secs=3600;in=1;out=2000;exit=0`,
+    `${ago(99)}\tt001\tattempt-ended\tn=2;result=pass;secs=3600`,
+    `${ago(98)}\tt001\taccepted\tattempt=2`,
+    '',
+  ].join('\n'));
+  writeFileSync(join(root, 'run', 'status.md'), '# Run status\n\n**RUNNING** (updated earlier)\n\n- Tasks: 1 done\n');
+  writeFileSync(join(root, 'logs', 'runner.log'), '2026-12-07 06:00:00 MDT  t002 implement-1: session started\n2026-12-07 06:00:00 MDT  ### PAUSED: budget.\n');
+  writeFileSync(join(root, 'logs', 't001', 'implement-2.log'), 'old session\n');
+  writeFileSync(join(root, 'logs', 't002', 'implement-1.log'), [
+    'RUNNER: starting', '(thinking)', 'Let me read the files first.', 'More thought.', '(end of thinking)',
+    '[read completed] {"path":"src/main.js"}', '(thinking)', 'Now the water shader', 'still going',
+  ].join('\n') + '\n');
+  utimesSync(join(root, 'logs', 't001', 'implement-2.log'), new Date(NOW - 3600e3), new Date(NOW - 3600e3));
+  writeFileSync(join(root, 'inbox', 'README.md'), 'never counted\n');
+  writeFileSync(join(root, 'inbox', 'fog.md'), 'about: general\nMore fog.\n');
+  writeFileSync(join(root, 'questions.md'), '# Questions\n\n## Q001: Units\n\nDefault: metres.\n');
+  if (live) {
+    writeFileSync(join(root, 'run', 'live.json'), JSON.stringify({
+      updated: ago(updatedMinAgo), state: 'RUNNING',
+      session: { task: 't002', phase: 'implement-1', model: 'x/y', started: ago(75), limitSecs: 21600, log: 'logs/t002/implement-1.log', steps: 5, capped: 1, longestStepSecs: 1800, tools: { read: 3, edit: 1 }, outputTokens: 40000, reasoningShare: 0.9, context: 50000, contextMax: 60000, contextLimit: 200000, compactions: 0, genTps: 14, lastEventAt: ago(12), firstEditAt: null, checks: { runs: 2, last: { at: ago(20), result: 'FAIL', failing: 2 } }, attemptLogAt: null },
+      step: { decoded: 8192, context: 58000, outputCap: 32768, tps: 13.5 },
+      server: { at: ago(0.3), model: 'y', prefillTps: 380, genTps: 13.4, mtp: { drafted: 1000, accepted: 840 }, gpu: { tempC: 60, utilPct: 98, powerW: 90, memUsed: 5e10, memTotal: 1.2e11 }, memUsed: 5.5e10, memTotal: 1.3e11, load1: 2 },
+    }));
+  }
+  return root;
+}
+
+const view = (screen) => ({ screen, scroll: [0, 1, 2, 3].map((i) => ({ top: 0, follow: i === 1 || i === 2 })), expand: false });
+const draw = (d, screen, w = 100, h = 30) => render(d, typeof screen === 'number' ? view(screen) : screen, w, h, NOW, false).lines;
+
+test('the top lines say where the session stands and what needs attention', () => {
+  const d = loadData(project());
+  const top = draw(d, 0).slice(0, 3).join('\n');
+  assert.match(top, /RUNNING · t002 implement-1 · 1 h 15 min of 6 h/);
+  assert.match(top, /step 8,192 tok \(25%\) 13\.5 t\/s/);
+  assert.match(top, /ctx 58k\/200k/);
+  assert.match(top, /check FAIL \(2\)/);
+  assert.match(top, /quiet 12 min/);
+  assert.match(top, /1 open question · 1 inbox note not yet picked up/);
+  assert.doesNotMatch(top, /no update/);
+});
+
+test('a live.json that stopped changing mid-session is flagged', () => {
+  const d = loadData(project({ updatedMinAgo: 10 }));
+  assert.match(draw(d, 0).slice(0, 3).join('\n'), /no update for 10 min: runner stopped\?/);
+});
+
+test('every line fits the terminal, and the screen is exactly its height', () => {
+  const d = loadData(project());
+  for (const s of [0, 1, 2, 3]) for (const [w, h] of [[60, 20], [100, 30], [160, 50]]) {
+    const lines = render(d, view(s), w, h, NOW, true).lines;
+    assert.equal(lines.length, h, `screen ${s + 1} at ${w}x${h}`);
+    for (const l of lines) assert.ok(visible(l) <= w, `screen ${s + 1} at ${w}: ${JSON.stringify(l)}`);
+  }
+});
+
+test('the session log follows the live session and collapses thinking', () => {
+  const d = loadData(project());
+  assert.equal(d.logRel, 'logs/t002/implement-1.log');
+  const p = paint(false);
+  const lines = sessionLogLines(d, p);
+  assert.deepEqual(lines.slice(1), [
+    'RUNNER: starting',
+    '▸ thinking, 43 characters: Let me read the files first.',
+    '[read completed] {"path":"src/main.js"}',
+    '▸ thinking, 33 characters so far: Now the water shader',
+  ]);
+  const open = sessionLogLines(d, p, true);
+  assert.ok(open.includes('More thought.') && open.includes('still going'));
+});
+
+test('without live.json the session log is the one written last', () => {
+  const d = loadData(project({ live: false }));
+  assert.equal(d.logRel, 'logs/t002/implement-1.log');
+  assert.match(draw(d, 0)[0], /lighthouse|watch-|RUNNING/);
+});
+
+test('the metrics screen shows the session, the step, the server and the run', () => {
+  const text = draw(loadData(project()), 3, 120, 60).join('\n');
+  assert.match(text, /Steps +5, 1 hit the output limit; longest 30 min/);
+  assert.match(text, /Tool calls +4: read 3, edit 1/);
+  assert.match(text, /Output +40,000 tokens, 90% reasoning; 14 tokens\/s of step time/);
+  assert.match(text, /First code edit +none yet, after 1 h 15 min/);
+  assert.match(text, /Generated +8,192 tokens of 32,768 \(25%\); 13\.5 tokens\/s/);
+  assert.match(text, /MTP +84% of 1,000 drafted tokens accepted/);
+  assert.match(text, /GPU +60 °C, 98% busy, 90 W, 50\.0 of 120\.0 GB/);
+  assert.match(text, /Sessions +3; 4\.0 h; 8k tokens out/);
+  assert.match(text, /Thrown away +2\.0 h \(50%\), 5k tokens/);
+  assert.match(text, /model requests \(steps\): 10/);
+});
+
+test('thrown-away work: failed attempts and tasks that were split', () => {
+  const ev = (task, event, detail) => ({ task, event, detail });
+  const w = wastedWork([
+    ev('t1', 'phase', 'phase=plan;secs=100;out=10'), ev('t1', 'phase', 'phase=implement-1;secs=1000;out=100'),
+    ev('t1', 'attempt-ended', 'n=1;result=timeout'), ev('t1', 'split', 'pieces=t1a'),
+    ev('t2', 'phase', 'phase=implement-1;secs=500;out=50'), ev('t2', 'attempt-ended', 'n=1;result=pass'),
+  ]);
+  assert.deepEqual(w, { secs: 1100, out: 110, allSecs: 1600, allOut: 160 });
+});
+
+test('scrolling: a followed log shows its end; the top is kept within range', () => {
+  const d = loadData(project());
+  const v = view(2);
+  let lines = render(d, v, 80, 6, NOW, false).lines;
+  assert.match(lines[lines.length - 2], /PAUSED: budget/);
+  v.scroll[2] = { top: 999, follow: false };
+  render(d, v, 80, 6, NOW, false);
+  assert.ok(v.scroll[2].top <= 1);
+  assert.equal(clip('abcdefghij', 5), 'abcd…');
+});

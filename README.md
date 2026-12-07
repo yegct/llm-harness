@@ -374,6 +374,19 @@ stumble on earlier runs' work; to look inside, as `vibe`: `chmod 700 archive`
 skipped and pending (the next pending tasks and every skipped task, with
 its reason), time used against the budget, growth, and the open questions.
 
+**`harness watch`**, from the project folder in any terminal (as `vibe`;
+the runner prints the command when it starts), follows the run without
+touching it: 1 the status, 2 the session log as it is written (each
+stretch of the model's thinking on one line; `t` shows it in full), 3
+`logs/runner.log`, 4 the live statistics below and totals for the whole
+run, including the time spent on work that was thrown away (failed
+attempts, tasks later split or skipped). Its top lines show the session
+and step in progress, the last check result, how long the model has been
+quiet, open questions and notes not yet picked up, and warn when
+`run/live.json` stops changing mid-session. Keys: 1-4 or Tab, arrows,
+PgUp/PgDn, Home, End (follows a log again), q. `NO_COLOR` turns colours
+off.
+
 **Live statistics**: `run/live.json` (not committed), rewritten as each
 session goes on: its steps, tool calls, output tokens, share of reasoning,
 context in use and largest, compactions, steps that hit the output limit,
@@ -640,7 +653,7 @@ Tests (no model needed; with software rendering outside the laptop, set
 `HARNESS_MACHINE_FILE`, `HARNESS_CHROME_PATH` and `HARNESS_ALLOW_SOFTWARE=1`):
 `test/check-engine.sh`, `node test/worklist.test.mjs`,
 `node test/mechanics.test.mjs`, `node test/session.test.mjs`,
-`node --test test/offlimits.test.mjs`, `node --test test/live.test.mjs`, and the
+`node --test test/offlimits.test.mjs`, `node --test test/live.test.mjs`, `node --test test/watch.test.mjs`, and the
 end-to-end runs `test/e2e.sh` and `test/e2e2.sh`.
 
 ## License

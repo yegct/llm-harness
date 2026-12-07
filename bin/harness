@@ -29,6 +29,8 @@ For the person running a project (from the project's root folder):
                             every other session (see README.md; options: --machine NAME,
                             --pause-after-planning, --budget-hours N, --branch NAME,
                             --new, --skip-preflight)
+  watch                     follow a run from another terminal: status, session log,
+                            runner log and live statistics
   discuss                   discuss DESIGN.md with the model before the run
   preflight --model M       check the model server, opencode, image input and the GPU
 
@@ -78,6 +80,11 @@ if (cmd === 'run') {
 if (cmd === 'preflight') {
   const { preflightCommand } = await import('../lib/preflight.mjs');
   process.exit(await preflightCommand(rest));
+}
+
+if (cmd === 'watch') {
+  const { watchCommand } = await import('../lib/watch-tui.mjs');
+  process.exit(await watchCommand(rest));
 }
 
 if (cmd === 'discuss') {
