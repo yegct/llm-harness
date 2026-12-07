@@ -383,9 +383,15 @@ run, including the time spent on work that was thrown away (failed
 attempts, tasks later split or skipped). Its top lines show the session
 and step in progress, the last check result, how long the model has been
 quiet, open questions and notes not yet picked up, and warn when
-`run/live.json` stops changing mid-session. Keys: 1-4 or Tab, arrows,
-PgUp/PgDn, Home, End (follows a log again), q. `NO_COLOR` turns colours
-off.
+`run/live.json` stops changing mid-session. Screen 5, the inbox, shows
+the model's open questions in full and the notes waiting in `inbox/`, and
+writes notes: `a` answers a question and `n` writes a note, each in
+`$EDITOR` (else `nano`; with neither it refuses), from a template whose
+instructions below a scissors line are removed (a note left empty isn't
+sent); `c`, `w` and `s` send `continue`, `wrap up` and `stop` after a
+`y`. Notes arrive in `inbox/` whole (written under a hidden name, then
+renamed), in the format below. Keys: 1-5 or Tab, arrows, PgUp/PgDn, Home,
+End (follows a log again), q. `NO_COLOR` turns colours off.
 
 **Live statistics**: `run/live.json` (not committed), rewritten as each
 session goes on: its steps, tool calls, output tokens, share of reasoning,
@@ -653,7 +659,7 @@ Tests (no model needed; with software rendering outside the laptop, set
 `HARNESS_MACHINE_FILE`, `HARNESS_CHROME_PATH` and `HARNESS_ALLOW_SOFTWARE=1`):
 `test/check-engine.sh`, `node test/worklist.test.mjs`,
 `node test/mechanics.test.mjs`, `node test/session.test.mjs`,
-`node --test test/offlimits.test.mjs`, `node --test test/live.test.mjs`, `node --test test/watch.test.mjs`, and the
+`node --test test/offlimits.test.mjs`, `node --test test/live.test.mjs`, `node --test test/watch.test.mjs`, `node --test test/watch-notes.test.mjs`, and the
 end-to-end runs `test/e2e.sh` and `test/e2e2.sh`.
 
 ## License

@@ -44,7 +44,7 @@ function project({ live = true, updatedMinAgo = 0.2 } = {}) {
   return root;
 }
 
-const view = (screen) => ({ screen, scroll: [0, 1, 2, 3].map((i) => ({ top: 0, follow: i === 1 || i === 2 })), expand: false });
+const view = (screen) => ({ screen, scroll: [0, 1, 2, 3, 4].map((i) => ({ top: 0, follow: i === 1 || i === 2 })), expand: false });
 const draw = (d, screen, w = 100, h = 30) => render(d, typeof screen === 'number' ? view(screen) : screen, w, h, NOW, false).lines;
 
 test('the top lines say where the session stands and what needs attention', () => {
@@ -55,7 +55,7 @@ test('the top lines say where the session stands and what needs attention', () =
   assert.match(top, /ctx 58k\/200k/);
   assert.match(top, /check FAIL \(2\)/);
   assert.match(top, /quiet 12 min/);
-  assert.match(top, /1 open question · 1 inbox note not yet picked up/);
+  assert.match(top, /1 open question · 1 note waiting/);
   assert.doesNotMatch(top, /no update/);
 });
 
@@ -66,7 +66,7 @@ test('a live.json that stopped changing mid-session is flagged', () => {
 
 test('every line fits the terminal, and the screen is exactly its height', () => {
   const d = loadData(project());
-  for (const s of [0, 1, 2, 3]) for (const [w, h] of [[60, 20], [100, 30], [160, 50]]) {
+  for (const s of [0, 1, 2, 3, 4]) for (const [w, h] of [[60, 20], [100, 30], [160, 50]]) {
     const lines = render(d, view(s), w, h, NOW, true).lines;
     assert.equal(lines.length, h, `screen ${s + 1} at ${w}x${h}`);
     for (const l of lines) assert.ok(visible(l) <= w, `screen ${s + 1} at ${w}: ${JSON.stringify(l)}`);
