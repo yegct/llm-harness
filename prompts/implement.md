@@ -25,6 +25,13 @@ As you work:
   `harness check --view <name>` prints every measured value of the views
   it runs, and the annotated screenshots show them where they are
   measured.
+- **Build, then measure; don't predict.** A `harness check --view <name>`
+  run takes seconds. Working out by hand or by script what a change will
+  do to the measured values (lighting, specular, tone mapping, a probe's
+  statistics) takes many minutes and is usually wrong. As soon as you
+  know what to build (the task and plan say), write a first version, run
+  the views it affects, and tune from the measured values: change one
+  thing, run the view, look.
 - **Keep an attempt log** in `tasks/{{ID}}/attempt-log.md`: append a few
   lines whenever you learn something and at least every 30 minutes: what
   you tried, what worked, what didn't and why, which scratch scripts are
@@ -60,7 +67,8 @@ As you work:
   facts only; see "LESSONS.md" in `AGENTS.md`).
 
 **Pace.** This task is estimated at {{ESTIMATE}} in all (planning,
-implementing and review); aim to have it passing well within that. The
+implementing and review); aim to have it passing well within that, and
+have a first version built and measured within about 30 minutes. The
 session is stopped at {{LIMIT}} (run `harness time`); the time beyond your
 estimate is a safety margin for a task that turns out harder than planned,
 not a budget to fill. This is a pace to keep, not a deadline: getting the
