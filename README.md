@@ -170,10 +170,12 @@ either.)
 A different model entirely also works as the thinking model; it must
 accept images, since it reviews screenshots (the preflight checks).
 
-#### The server, for the preflight
+#### The server, for the preflight and live statistics
 
 Optionally, the server's address and key in `vibe`'s `~/.bashrc`, so the
-preflight can also measure the server's speed and context size directly:
+preflight can also measure the server's speed and context size directly,
+and the runner can report what the server is doing during a run (see
+"Live statistics" below):
 
 ```bash
 export HARNESS_LLM_URL=http://llm-server:8080/v1
@@ -371,6 +373,20 @@ stumble on earlier runs' work; to look inside, as `vibe`: `chmod 700 archive`
 **Status**: `run/status.md`, rewritten at every task boundary: tasks done,
 skipped and pending (the next pending tasks and every skipped task, with
 its reason), time used against the budget, growth, and the open questions.
+
+**Live statistics**: `run/live.json` (not committed), rewritten as each
+session goes on: its steps, tool calls, output tokens, share of reasoning,
+context in use and largest, compactions, steps that hit the output limit,
+time to the first code edit and the last `harness check` result. With
+`HARNESS_LLM_URL` set, the runner also asks the server every 30 seconds
+(`HARNESS_LIVE_POLL_SECONDS`) for the request in progress (`/slots`), its
+prompt and generation speeds and speculative-decoding (MTP) acceptance
+(llama-server's `/metrics`, which needs `--metrics`), and, from llama-swap,
+the server machine's GPU temperature, load, power and memory. It asks only
+about a model llama-swap's `/running` lists as loaded: asking
+`/upstream/<model>/...` loads a model that isn't. Each session's totals go
+into its `phase` event in `run/state.tsv`, and the report adds them up
+("Session statistics").
 
 **The model's questions** are in `questions.md`, each with the default it is
 going with meanwhile. The model never waits for you. Answer whenever you
@@ -624,7 +640,7 @@ Tests (no model needed; with software rendering outside the laptop, set
 `HARNESS_MACHINE_FILE`, `HARNESS_CHROME_PATH` and `HARNESS_ALLOW_SOFTWARE=1`):
 `test/check-engine.sh`, `node test/worklist.test.mjs`,
 `node test/mechanics.test.mjs`, `node test/session.test.mjs`,
-`node --test test/offlimits.test.mjs`, and the
+`node --test test/offlimits.test.mjs`, `node --test test/live.test.mjs`, and the
 end-to-end runs `test/e2e.sh` and `test/e2e2.sh`.
 
 ## License
