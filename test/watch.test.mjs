@@ -5,6 +5,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, utimesSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { loadData, render, sessionLogLines, wastedWork, clip, visible, paint } from '../lib/watch.mjs';
+import { CONTROLS } from '../lib/watch-notes.mjs';
 
 const NOW = Date.parse('2026-12-07T13:10:00Z');
 const ago = (min) => new Date(NOW - min * 60000).toISOString();
@@ -61,7 +62,7 @@ test('the top lines say where the session stands and what needs attention', () =
 
 test('a live.json that stopped changing mid-session is flagged', () => {
   const d = loadData(project({ updatedMinAgo: 10 }));
-  assert.match(draw(d, 0).slice(0, 3).join('\n'), /no update for 10 min: runner stopped\?/);
+  assert.match(draw(d, 0).slice(0, 4).join('\n'), /no update for 10 min: runner stopped\?/);
 });
 
 test('every line fits the terminal, and the screen is exactly its height', () => {
@@ -70,6 +71,25 @@ test('every line fits the terminal, and the screen is exactly its height', () =>
     const lines = render(d, view(s), w, h, NOW, true).lines;
     assert.equal(lines.length, h, `screen ${s + 1} at ${w}x${h}`);
     for (const l of lines) assert.ok(visible(l) <= w, `screen ${s + 1} at ${w}: ${JSON.stringify(l)}`);
+  }
+});
+
+test('nothing at the top or bottom is cut off: questions, messages, alerts and keys wrap', () => {
+  const d = loadData(project({ updatedMinAgo: 10 }));
+  const words = (s) => s.replace(/\s+/g, ' ').trim();
+  for (const w of [60, 80, 100]) {
+    for (const c of Object.values(CONTROLS)) {
+      const lines = render(d, { ...view(4), confirm: { line: c.line, text: c.ask } }, w, 24, NOW, false).lines;
+      assert.equal(lines.length, 24);
+      assert.ok(words(lines.join(' ')).includes(words(c.ask)), `"${c.line}" at ${w}`);
+      assert.ok(lines.every((l) => !l.includes('…')), `nothing clipped at ${w}`);
+    }
+    const msg = 'Wrote inbox/20261207-153000-stop.md: the runner takes it at the next task boundary (a paused run: within about a minute and a half).';
+    assert.ok(words(render(d, { ...view(4), message: msg }, w, 24, NOW, false).lines.join(' ')).includes(msg), `message at ${w}`);
+    const all = draw(d, 4, w, 24).join(' ');
+    for (const part of ['no update for 10 min: runner stopped?', '1 open question', '1 note waiting', 'check FAIL (2)', 'quiet 12 min', 's stop', 'q quit']) {
+      assert.ok(all.includes(part), `"${part}" at ${w}`);
+    }
   }
 });
 
