@@ -60,6 +60,13 @@ test('the top lines say where the session stands and what needs attention', () =
   assert.doesNotMatch(top, /no update/);
 });
 
+test('the screens, in order: status, runner log, session log, metrics, inbox', () => {
+  const d = loadData(project());
+  assert.match(draw(d, 0)[2], / 1 Status  2 Runner  3 Session  4 Metrics  5 Inbox /);
+  assert.ok(draw(d, 1).join('\n').includes('PAUSED: budget'));
+  assert.ok(draw(d, 2).join('\n').includes('▸ thinking'));
+});
+
 test('a live.json that stopped changing mid-session is flagged', () => {
   const d = loadData(project({ updatedMinAgo: 10 }));
   assert.match(draw(d, 0).slice(0, 4).join('\n'), /no update for 10 min: runner stopped\?/);
@@ -140,11 +147,11 @@ test('thrown-away work: failed attempts and tasks that were split', () => {
 
 test('scrolling: a followed log shows its end; the top is kept within range', () => {
   const d = loadData(project());
-  const v = view(2);
+  const v = view(1);
   let lines = render(d, v, 80, 6, NOW, false).lines;
   assert.match(lines[lines.length - 2], /PAUSED: budget/);
-  v.scroll[2] = { top: 999, follow: false };
+  v.scroll[1] = { top: 999, follow: false };
   render(d, v, 80, 6, NOW, false);
-  assert.ok(v.scroll[2].top <= 1);
+  assert.ok(v.scroll[1].top <= 1);
   assert.equal(clip('abcdefghij', 5), 'abcd…');
 });
