@@ -1,17 +1,8 @@
-# Session: replan after task {{ID}}
+# Session: {{HEADING}}
 
-Task **{{ID}}: {{TITLE}}** has just been {{OUTCOME}}. You are now the
-planner: keep the plan of pending tasks right. This is usually **a quick
-check, about 10 minutes**: is there a reason to change the plan? Reasons
-are notes from the owner (below), a skipped task, or something this task
-revealed (in its attempt log or verdict) that a pending task must handle.
-Without such a reason, "no changes" is the right answer: leave
-`worklist.md` as it is, write one line in `tasks/{{ID}}/replan.md`, and
-stop. Keep your thinking short.
+{{INTRO}}
 
-Read `worklist.md`, `LESSONS.md` and the task's files in `tasks/{{ID}}/`
-(attempt log, verdicts). Read `DESIGN.md`, `approach.md` and `src/` only if
-a change is needed.
+{{READ}}
 
 {{OUTCOME_DETAILS}}
 
@@ -49,7 +40,7 @@ If a change is needed, update **`worklist.md`** (format in `AGENTS.md`):
 
 Also: update `approach.md` if the approach has changed; prune and update
 `LESSONS.md`; in `questions.md`, mark questions answered by the notes above
-with `Status: answered`. Write a few lines in `tasks/{{ID}}/replan.md` about
+with `Status: answered`. Write a few lines in `{{RECORD}}` about
 what you changed and why. Change nothing else, and
 don't write code. {{RETRY}}
 

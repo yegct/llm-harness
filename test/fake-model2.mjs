@@ -69,7 +69,7 @@ export default async function ({ prompt, message, cwd, step, sh }) {
     }
     w('verdict.md', 'Verdict: accept\n'); return step('ok');
   }
-  if ((m = head.match(/replan after task (t\d{3}[a-e]?)/))) { w(`tasks/${m[1]}/replan.md`, 'ok\n'); return step('replanned'); }
+  if (/# Session: replan /.test(head)) { w(prompt.match(/Write a few lines in `([^`]+)`/)[1], 'ok\n'); return step('replanned'); }
   if ((m = head.match(/split task (t\d{3})/))) {
     const id = m[1];
     const wl = readFileSync(join(cwd, 'worklist.md'), 'utf8');

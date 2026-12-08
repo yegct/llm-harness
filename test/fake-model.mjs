@@ -3,9 +3,9 @@
 //
 // Scenario:
 //   planning: t001 (cube page), t002, t003.
-//   t001 passes and is accepted; its replanning gets the owner's note but
-//   runs out of time, so the note is handed to t002's replanning, which adds
-//   t004. t004's plan locks a wrong check; the implementer disputes it, the
+//   The owner's note, sent during the pause after planning, goes to a
+//   replanning before t001 is planned; it runs out of time, so the note is
+//   handed to t001's replanning, which adds t004. t004's plan locks a wrong check; the implementer disputes it, the
 //   dispute is upheld and the corrected check passes.
 //   t002 passes but is sent back once, then accepted.
 //   t003 fails twice and is split into t003a and t003b; t003a passes;
@@ -84,16 +84,17 @@ export default async function ({ prompt, message, cwd, step, sh, files }) {
     w(`tasks/${id}/dispute.md`, 'Decision: correct the check\n\nThe probe asked for the opposite of the task.\n');
     return step('dispute judged');
   }
-  if ((m = head.match(/replan after task (t\d{3}[a-e]?)/))) {
-    const id = m[1];
+  if (/# Session: replan /.test(head)) {
+    const record = prompt.match(/Write a few lines in `([^`]+)`/)[1];
     const next = prompt.match(/the next free ID is\s+\*\*(t\d{3})\*\*/)[1];
-    // The first replanning with the owner's note runs out of time.
+    // The first replanning with the owner's note (the one at the boundary
+    // before t001) runs out of time.
     if (/keep the background dark/.test(prompt) && !/handed over again/.test(prompt)) { await new Promise((r) => setTimeout(r, 40000)); return step('too slow'); }
     if (/\(handed over again\)/.test(prompt)) {
       const wl = readFileSync(join(cwd, 'worklist.md'), 'utf8');
       w('worklist.md', `${wl.trimEnd()}\n\n${block(next, 'Follow-up flag', 'none', 1)}`);
     }
-    w(`tasks/${id}/replan.md`, `Replanned after ${id}.\n`);
+    w(record, 'Replanned.\n');
     return step('replanned');
   }
   if ((m = head.match(/split task (t\d{3})/))) {

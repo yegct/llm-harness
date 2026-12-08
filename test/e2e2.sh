@@ -53,6 +53,7 @@ expect "paused mid-session, resumed the same opencode session" "grep -q 'Resumed
 # The rewind drops t003's events from the run branch; they are on its archive branch.
 allstate() { for b in $(git for-each-ref --format='%(refname:short)' refs/heads); do git show "$b:run/state.tsv" 2>/dev/null; done; }
 expect "pause events recorded; the notes it acted on filed as held" "allstate | grep -qP '\tpaused\treason=note;during=implement-1' && allstate | grep -qP '\tresumed\tafter=note;by=continue;during=implement-1' && allstate | grep -qP '\tcontrol\tpause;file=[^\t]*;held=1' && allstate | grep -qP '\tcontrol\tcontinue;file=[^\t]*;held=1'"
+expect "the redo note, found at the restart in the middle of t003 (checks locked), waited for t003's replanning" "! allstate | grep -qP '\treplanned\tboundary=' && grep -qP 't003\treplanned\t.*notes=[0-9]*-?redo.md' run/state.tsv"
 expect "pushed" "[ \"\$(git rev-parse HEAD)\" = \"\$(git -C $W/origin2.git rev-parse model/run-1)\" ]"
 expect "archive locked" "[ \"$archmode\" = 0 ]"
 echo "e2e2: $fails failure(s)"

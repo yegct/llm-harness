@@ -427,8 +427,13 @@ about: t014
 The sky is too dark near the horizon.
 ```
 
-Notes are picked up at the next task boundary and given to the replanning
-session, which adds, changes or drops pending tasks. Write `answer: Q003`
+Notes are given to the replanning session after the current task, which
+adds, changes or drops pending tasks. A note too late for that one (sent
+while it runs, during a pause such as the one after planning, or before a
+restart) gets a replanning of its own before the next task is planned, so
+that task's checks are written with it in mind. The exception is a restart
+in the middle of a task whose checks are already locked: the note waits
+for the replanning after that task. Write `answer: Q003`
 instead of `about:` to answer a question. A note starting
 `redo from t014` rolls the project back to just before t014 (see "How git
 is used") and replans from there: the only way anything is undone.
@@ -494,7 +499,10 @@ the same command again. The same goes for a harness problem in the checks.
 4. **Replan**: after an accept (or a skip), a session with the wide view
    updates the worklist and applies your notes. If it runs out of time (or
    its changes are rejected), your notes are handed to the next replanning
-   again, so none are lost.
+   again, so none are lost. Notes that arrive after it has started, or
+   during a pause, get a replanning of their own before the next task is
+   planned; if that one runs out of time, they go to the replanning after
+   the task, as above.
 
 **Check disputes**: if the implementer finds a locked check that no correct
 implementation could pass, it doesn't bend the feature to fit: it writes
