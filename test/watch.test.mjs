@@ -132,6 +132,19 @@ test('the session log follows the live session and collapses thinking', () => {
   assert.ok(open.includes('More thought.') && open.includes('still going'));
 });
 
+test('binary output in a log, a note or a question reaches the screen with no control characters', () => {
+  const root = project();
+  const png = '\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x07\x07\x1b[2J\x9b\x7f';
+  writeFileSync(join(root, 'logs', 't002', 'implement-1.log'), `[bash completed] {"command":"cat a.png"}\n  -> ${png}\tend\r\n`);
+  writeFileSync(join(root, 'questions.md'), '# Questions\n\n## Q001: Units\x07\n\nDefault: metres\x1b[31m.\n');
+  writeFileSync(join(root, 'inbox', 'fog.md'), 'about: general\nMore fog.\x07\n');
+  const d = loadData(root);
+  const all = [...[0, 1, 2, 3, 4].flatMap((sc) => draw(d, sc)), ...sessionLogLines(d, paint(false))].join('\n');
+  assert.doesNotMatch(all, /[\x00-\x09\x0b-\x1f\x7f-\x9f]/);
+  assert.ok(sessionLogLines(d, paint(false)).includes('  -> \ufffdPNG'), 'a line still shows what it was');
+  assert.match(d.sessionLog.text, /IHDR\ufffd\ufffd\ufffd\[2J\ufffd\ufffd end\n/);
+});
+
 test('without live.json the session log is the one written last', () => {
   const d = loadData(project({ live: false }));
   assert.equal(d.logRel, 'logs/t002/implement-1.log');
