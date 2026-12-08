@@ -614,7 +614,11 @@ changes and never lists the scripts itself. The build lands in
 `dist/index.html` (not committed); the final build is copied to
 `build/index.html`, and its CDN copy written to `build/cdn/index.html`
 (see "After a run"). To look at the demo mid-run, as `vibe` in the project:
-`harness build && xdg-open dist/index.html` (harmless to the run).
+`harness build && xdg-open dist/index.html` (harmless to the run). Run by
+you, `harness build` also writes the CDN copy, `dist/cdn/index.html`, and
+smoke-checks it the same way as at the end of a run (screenshots of a
+failed check in `dist/cdn-smoke/`); it skips that during a model's session,
+and with `HARNESS_CDN_BUILD=0`.
 
 ### Promoting machine facts
 

@@ -2,7 +2,8 @@
 // harness - the command the model and the runner use, run from a project's
 // root folder.
 //
-//   harness build             bundle src/ into dist/index.html
+//   harness build             bundle src/ into dist/index.html (and, outside a
+//                             session, its CDN copy into dist/cdn/index.html)
 //   harness check [...]       run the checks (see lib/checks/command.mjs)
 //   harness version           show the harness commit and pinned three.js
 
@@ -36,7 +37,9 @@ For the person running a project (from the project's root folder):
 
 For the model (and the runner):
 
-  build                  bundle src/main.js and its imports into dist/index.html
+  build                  bundle src/main.js and its imports into dist/index.html;
+                         outside a session, also its CDN copy into
+                         dist/cdn/index.html, smoke-checked (HARNESS_CDN_BUILD=0 skips it)
   check                  build, then run the generic checks, the current task's
                          locked checks and the regression views
   check --view a,b       only the views whose names contain a or b (quick; never a pass)
@@ -49,14 +52,34 @@ For the model (and the runner):
 if (!cmd || cmd === '-h' || cmd === '--help') usage(cmd ? 0 : 2);
 
 if (cmd === 'build') {
-  const { build } = await import('../lib/build.mjs');
-  const r = await build(process.cwd());
+  const { build, cdnCopy } = await import('../lib/build.mjs');
+  const root = process.cwd();
+  const r = await build(root);
   for (const m of r.messages) console.log(m);
   if (!r.ok) {
     console.log('BUILD FAILED');
     process.exit(1);
   }
   console.log(`Built dist/index.html: ${(r.bytes / 1024).toFixed(0)} KB from ${r.projectFiles} project file(s) plus three.js`);
+  // Like the end of a run, also a smaller copy for sharing that loads
+  // three.js from a CDN, smoke-checked against dist/index.html. Not in a
+  // model's session (the model never needs it, and the check takes seconds
+  // and the network), nor with HARNESS_CDN_BUILD=0. Its outcome never fails
+  // the build. A skipped one removes an earlier copy, which would no longer
+  // match dist/index.html.
+  const { readSessionClock } = await import('../lib/session.mjs');
+  if (process.env.HARNESS_CDN_BUILD === '0' || readSessionClock(root)) {
+    const { rmSync } = await import('node:fs');
+    for (const d of ['cdn', 'cdn-smoke']) rmSync(join(root, 'dist', d), { recursive: true, force: true });
+  } else {
+    const { loadMachine } = await import('../lib/machine.mjs');
+    let machine = null;
+    try { machine = loadMachine(); } catch (e) { console.log(`note: no machine profile (${e.message}); smoke-checking with default Chromium flags`); }
+    console.log('CDN build: a smaller copy that loads three.js from a CDN; smoke-checking it against dist/index.html.');
+    const c = await cdnCopy(root, { bundledPath: r.outFile, dir: join(root, 'dist', 'cdn'), smokeDir: join(root, 'dist', 'cdn-smoke'), machine, label: 'dist/cdn/index.html' });
+    console.log(c.line);
+    if (c.status === 'failed') console.log('The smoke check\'s screenshots are in dist/cdn-smoke/.');
+  }
   process.exit(0);
 }
 
