@@ -174,3 +174,9 @@ test('the report adds up the sessions that carry statistics', () => {
   assert.match(text, /median time to the first code edit 2 h 38 min/);
   assert.deepEqual(statsLines([{ event: 'phase', detail: 'phase=plan;secs=1;out=1' }]), []);
 });
+
+test('median speeds of an even number of sessions show the exact mean of the middle two', () => {
+  const ev = (tps, srv, pp) => ({ event: 'phase', detail: `phase=plan;secs=60;in=1;out=100;exit=0;steps=1;tps=${tps};srvTps=${srv};ppTps=${pp}` });
+  const text = statsLines([ev(23.2, 23.8, 457), ev(23.3, 24.1, 458)]).join('\n');
+  assert.match(text, /Generation speed, median of sessions: 23\.95 tokens\/s as the server measured it; 23\.25 tokens\/s of step time; prompt processing 457\.5 tokens\/s$/m);
+});
