@@ -67,6 +67,12 @@ here.
   `#include <tonemapping_fragment>` if you use tone mapping) at the end of
   the fragment shader, as three.js's own shaders do.
 - `PCFSoftShadowMap` is deprecated and silently converted to `PCFShadowMap`.
+- ACESFilmicToneMapping scales color by exposure/0.6 before the RRT/ODT fit,
+  crushing darks far harder than the common Narkowicz fit. FogExp2 is the
+  exception: fog_fragment blends in sRGB output space after tone mapping,
+  so on-screen fog is (approximately) the sRGB value of the hex — set it
+  equal to the toneMapped:false horizon hex for a seamless horizon.
+
 
 ## Performance notes
 
