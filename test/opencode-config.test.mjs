@@ -22,7 +22,7 @@ writeFileSync(file, `{
 }
 `);
 process.env.HARNESS_OPENCODE_CONFIG = file;
-const { opencodeModel, outputCap, sameServerModel } = await import('../lib/opencode-config.mjs');
+const { opencodeModel, outputCap, sameServerModel, modelRefProblem } = await import('../lib/opencode-config.mjs');
 const { runSlug } = await import('../lib/runner/main.mjs');
 
 test('limits and server model names come from the configuration', () => {
@@ -38,4 +38,14 @@ test('runs are named after both models only when they differ on the server', () 
   assert.equal(runSlug('aillm/qwen3.8-27b-coder', 'aillm/qwen3.8-27b-coder-brief'), 'qwen3.8-27b-coder');
   assert.equal(runSlug('aillm/qwen3.8-27b-coder', 'aillm/qwen3.8-27b-coder'), 'qwen3.8-27b-coder');
   assert.equal(runSlug('aillm/qwen3.8-27b-coder', 'aillm/other'), 'qwen3.8-27b-coder+other');
+});
+
+test('a model without its provider is caught before opencode runs', () => {
+  assert.equal(modelRefProblem('--model', 'aillm/qwen3.8-27b-coder'), null);
+  assert.equal(modelRefProblem('--model', 'aillm/not-configured'), null); // opencode's preflight decides
+  assert.equal(modelRefProblem('--think-model', 'qwen3.8-27b-coder-brief'),
+    `--think-model qwen3.8-27b-coder-brief: opencode needs a model reference of the form provider/model; ${file} has aillm/qwen3.8-27b-coder-brief.`);
+  assert.equal(modelRefProblem('--model', 'inkling2-mini'),
+    `--model inkling2-mini: opencode needs a model reference of the form provider/model, such as aillm/inkling2-mini, where aillm is the provider's name in opencode.json (${file}).`);
+  assert.match(modelRefProblem('--model', 'aillm/'), /provider\/model/);
 });

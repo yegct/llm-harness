@@ -299,7 +299,10 @@ vibe$ harness run --model aillm/qwen3.8-27b-coder --think-model aillm/qwen3.8-27
 ```
 
 `--model` implements; `--think-model` does every other session (see "Two
-model entries" above). Both are required; they may be the same. A resumed
+model entries" above). Both are required; they may be the same. Each is an
+opencode model reference, `provider/model`: `aillm` is the provider's name
+in `vibe`'s `opencode.json` and `qwen3.8-27b-coder` the model's entry under
+it. A bare model name is refused before the run starts. A resumed
 run may be given other models: the change is recorded and the report lists
 every pair used.
 
@@ -541,7 +544,7 @@ its **showcase** views, the runner makes the final build and writes the
 ## How git is used
 
 - Each run is a branch from `main`: `<model>/run-<n>`, for example
-  `qwen3.8-27b-coder/run-1`, named after `--model`. When `--think-model` is
+  `qwen3.8-27b-coder/run-1`, named after `--model` without its provider. When `--think-model` is
   a different server model, both are named:
   `qwen3.8-27b-coder+other-model/run-1` (an entry for the same server model,
   such as `-brief`, keeps the plain name). `harness run` continues the current run branch
