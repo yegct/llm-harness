@@ -385,9 +385,11 @@ it in full), 4 the live statistics below and totals for the whole
 run, including the time spent on work that was thrown away (failed
 attempts, tasks later split or skipped). Its top lines show the session
 and step in progress, the last check result, how long the model has been
-quiet, open questions and notes not yet picked up, and warn when
-`run/live.json` stops changing mid-session. Screen 5, the inbox, shows
-the model's open questions in full and the notes waiting in `inbox/`, and
+quiet, open questions you haven't answered and notes not yet picked up,
+and warn when `run/live.json` stops changing mid-session. Screen 5, the
+inbox, shows the model's open questions in full (with where your answer
+is, if you've sent one: not taken yet, or waiting for a replanning) and
+the notes waiting in `inbox/`, and
 writes notes: `a` answers a question and `n` writes a note, each in
 `$EDITOR` (else `nano`; with neither it refuses), from a template whose
 instructions below a scissors line are removed (a note left empty isn't

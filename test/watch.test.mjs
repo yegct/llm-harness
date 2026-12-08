@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, utimesSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { loadData, render, sessionLogLines, wastedWork, clip, visible, paint } from '../lib/watch.mjs';
+import { loadData, render, sessionLogLines, inboxLines, wastedWork, clip, visible, paint } from '../lib/watch.mjs';
 import { CONTROLS } from '../lib/watch-notes.mjs';
 
 const NOW = Date.parse('2026-12-07T13:10:00Z');
@@ -143,6 +143,28 @@ test('binary output in a log, a note or a question reaches the screen with no co
   assert.doesNotMatch(all, /[\x00-\x09\x0b-\x1f\x7f-\x9f]/);
   assert.ok(sessionLogLines(d, paint(false)).includes('  -> \ufffdPNG'), 'a line still shows what it was');
   assert.match(d.sessionLog.text, /IHDR\ufffd\ufffd\ufffd\[2J\ufffd\ufffd end\n/);
+});
+
+test('an answered question says where its answer is, and is no longer counted as open', () => {
+  const root = project();
+  mkdirSync(join(root, 'feedback'));
+  writeFileSync(join(root, 'questions.md'), ['# Questions', '', '## Q001: Units', '', 'Default: metres.', '', '## Q002: Sky', '', 'Default: blue.', '', '## Q003: Fog', '', 'Default: none.', '', '## Q004: Sun', '', 'Default: noon.', ''].join('\n'));
+  writeFileSync(join(root, 'feedback', '001-units.md'), 'answer: Q001\nFeet.\n');
+  writeFileSync(join(root, 'feedback', '002-fog.md'), 'about: Q003\nLight fog.\n');
+  writeFileSync(join(root, 'inbox', 'sky.md'), 'answer: Q002\nGrey.\n');
+  writeFileSync(join(root, 'run', 'state.tsv'), readFileSync(join(root, 'run', 'state.tsv'), 'utf8') + [
+    `${ago(50)}\t-\tnote\t001-units.md`,
+    `${ago(49)}\t-\tnote\t002-fog.md`,
+    `${ago(40)}\tt001\treplanned\tadded=0;dropped=0;notes=002-fog.md`,
+    '',
+  ].join('\n'));
+  const d = loadData(root);
+  const lines = inboxLines(d, paint(false), NOW).join('\n');
+  assert.match(lines, /Q001: Units\n    Answered \(feedback\/001-units\.md\), waiting for a replanning\./);
+  assert.match(lines, /Q002: Sky\n    Answered \(inbox\/sky\.md\), not taken yet\./);
+  assert.match(lines, /Q003: Fog\n    Answered \(feedback\/002-fog\.md\); a replanning had it but left this open\./);
+  assert.match(lines, /Q004: Sun\n    Default: noon\./);
+  assert.match(draw(d, 0).join('\n'), /1 open question(?!s)/);
 });
 
 test('without live.json the session log is the one written last', () => {
