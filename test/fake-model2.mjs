@@ -1,8 +1,8 @@
 // fake-model2.mjs - a second scripted model, for the runner's less common
 // paths: the guard (forbidden edits and commits), banking, the time limit
 // and an immediate split, a rewind requested by a note, a stop note, a pause
-// in the middle of a session, and resuming after an interrupt (driven by
-// test/e2e2.sh).
+// in the middle of a session, and resuming after an interrupt, during a
+// review and during a check dispute (driven by test/e2e2.sh).
 import { readFileSync, writeFileSync, mkdirSync, existsSync, cpSync, appendFileSync, utimesSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -56,10 +56,18 @@ export default async function ({ prompt, message, cwd, step, sh }) {
     if (/You were paused/.test(message)) w(`scratch/resumed-${id}`, `${process.argv.join(' ')}\n`);
     appendFileSync(join(cwd, 'src/main.js'), `\nwindow.__demo.${id} = true;\n`);
     if (id === 't003' && once('redo-note')) note('redo.md', 'redo from t002a\nabout: t002a\nRedo the second step.\n');
+    // t002b's first attempt disputes its check; the first dispute session is
+    // slow, so e2e2.sh can interrupt the runner while it is judged.
+    if (id === 't002b' && once('t002b-dispute')) w('tasks/t002b/check-dispute.md', 'View has-t002b, probe "t002b flag": a test dispute.\n');
     if (id === 't004' && once('stop-note')) note('stop.md', 'stop\n');
     if (id === 't004' && once('long-lessons')) writeFileSync(join(cwd, 'LESSONS.md'), `# Lessons\n\n${'- a very long lesson that goes on and on.\n'.repeat(250)}`);
     w(`tasks/${id}/changes.md`, 'flag\n');
     return step(`implemented ${id}`);
+  }
+  if ((m = head.match(/judge a check dispute for task (t\d{3}[a-e]?)/))) {
+    if (m[1] === 't002b' && once('t002b-slow-dispute')) await new Promise((r) => setTimeout(r, 12000));
+    w(`tasks/${m[1]}/dispute.md`, 'Decision: the check stands\n\nIt measures what the task asks for.\n');
+    return step('dispute judged');
   }
   if (/judge task/.test(head)) {
     // t003's first review is slow, so the test can interrupt the runner during it.

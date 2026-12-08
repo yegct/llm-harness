@@ -27,14 +27,16 @@ run_and_interrupt() {
     if grep -q 'PAUSED in the middle of t003 implement-1' logs/runner.log 2>/dev/null; then sleep 2; printf 'continue\n' > inbox/zz-continue.md; break; fi
     sleep 1
   done ) &
-echo "=== first run: paused and resumed during t003's first attempt; interrupted during t003's review"
+echo "=== first run: interrupted while t002b's check dispute is judged"
+run_and_interrupt 't002b dispute: session started'
+echo "=== second run: judges the dispute again; paused and resumed during t003's first attempt; interrupted during t003's review"
 run_and_interrupt 't003 verdict-1: session started'
 echo "=== status after interrupt"; git status --short | head; git log --oneline -1
-echo "=== second run: resumes at the review; interrupted during t004's slow first attempt"
+echo "=== third run: resumes at the review; interrupted during t004's slow first attempt"
 run_and_interrupt 't004 implement-1: session started'
-echo "=== third run (resumes; stops on the stop note)"
+echo "=== fourth run (resumes; stops on the stop note)"
 run
-echo "=== fourth run (after the stop note)"
+echo "=== fifth run (after the stop note)"
 run
 rm -f /tmp/.fake2-t003-review-$$
 archmode=$(stat -c %a archive 2>/dev/null); chmod 700 archive 2>/dev/null
@@ -54,6 +56,7 @@ expect "paused mid-session, resumed the same opencode session" "grep -q 'Resumed
 allstate() { for b in $(git for-each-ref --format='%(refname:short)' refs/heads); do git show "$b:run/state.tsv" 2>/dev/null; done; }
 expect "pause events recorded; the notes it acted on filed as held" "allstate | grep -qP '\tpaused\treason=note;during=implement-1' && allstate | grep -qP '\tresumed\tafter=note;by=continue;during=implement-1' && allstate | grep -qP '\tcontrol\tpause;file=[^\t]*;held=1' && allstate | grep -qP '\tcontrol\tcontinue;file=[^\t]*;held=1'"
 expect "the redo note, found at the restart in the middle of t003 (checks locked), waited for t003's replanning" "! allstate | grep -qP '\treplanned\tboundary=' && grep -qP 't003\treplanned\t.*notes=[0-9]*-?redo.md' run/state.tsv"
+expect "a dispute interrupted while judged is judged again at the restart, not the attempt redone; nothing held stays behind" "grep -q 'is judged again (the implementation is the one set aside)' archive/model-run-1/logs/runner.log && [ \$(grep -c 't002b implement-1: session started' archive/model-run-1/logs/runner.log) -eq 2 ] && allstate | grep -qP 't002b\tdispute\tn=1;decision=rejected' && ! git log --all --format=%s | grep -q 'held during the dispute' && [ -z \"\$(git for-each-ref refs/harness/held-dispute)\" ]"
 expect "pushed" "[ \"\$(git rev-parse HEAD)\" = \"\$(git -C $W/origin2.git rev-parse model/run-1)\" ]"
 expect "archive locked" "[ \"$archmode\" = 0 ]"
 echo "e2e2: $fails failure(s)"
