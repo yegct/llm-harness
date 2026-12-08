@@ -63,7 +63,7 @@ export default async function ({ prompt, message, cwd, step, sh, files }) {
     const out = sh(`${H} check || true`);
     if (!fail) w(`tasks/${id}/changes.md`, `Set the ${id} flag.\n`);
     if (id === 't004' && n === '1') w(`tasks/${id}/check-dispute.md`, 'View has-t004, probe "t004 flag": it demands the flag be false, but the task is to set it true.\n');
-    if (id === 't002' && n === '2') writeFileSync(join(cwd, 'LESSONS.md'), '# Lessons\n\n- Flags live on window.__demo.\n');
+    if (id === 't002' && n === '2') writeFileSync(join(cwd, 'LESSONS.md'), '# Lessons\n\n- Flags live on window.__demo.\n- (machine) The fake GPU draws flags\n  in fake colours.\n- Another lesson.\n');
     return step(`implemented ${id}: ${out.split('\n').filter((l) => l.startsWith('RESULT')).join(' ')}`);
   }
   if ((m = head.match(/judge task (t\d{3}[a-e]?)/))) {

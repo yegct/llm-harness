@@ -585,6 +585,9 @@ its **showcase** views, the runner makes the final build and writes the
   tokens per phase (and how many reasoning steps hit the per-step output
   limits); the final `LESSONS.md` and the lessons marked `(machine)`; open
   questions.
+- `run/lessons-to-add.md` (only when there are any): the lessons marked
+  `(machine)`, ready to paste into the machine profile (see "Promoting
+  machine facts").
 - `showcase/`: the model's chosen views (`views.json`), their screenshots
   (`shots/`) and what each shows (`notes.md`).
 - `build/index.html`: the finished demo, one self-contained file. Open it in
@@ -627,7 +630,9 @@ facts about the machine, its driver and the pinned three.js version; every
 session reads it, and the model can't change it. The model marks lessons of
 that kind `(machine)` in `LESSONS.md`; the report lists them under
 "Candidates for the machine profile", and the final banner says how many.
-Copy the ones that hold into the profile yourself, as `chris`:
+They are also in the project's `run/lessons-to-add.md`, as a list wrapped
+like the profile's, ready to paste. Copy the ones that hold into the
+profile yourself, as `chris`:
 
 ```bash
 you$ cd /opt/llm-harness
