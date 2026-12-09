@@ -30,6 +30,9 @@ For the person running a project (from the project's root folder):
                             every other session (see README.md; options: --machine NAME,
                             --pause-after-planning, --budget-hours N, --branch NAME,
                             --new, --skip-preflight)
+  resume [options]          continue the run on the current branch (after Ctrl-C, a
+                            "stop" note or a STOPPED: error) with the options it was
+                            last run with; options given replace the recorded ones
   watch                     follow a run from another terminal: status, session log,
                             runner log and live statistics
   discuss                   discuss DESIGN.md with the model before the run
@@ -88,7 +91,7 @@ if (cmd === 'check') {
   process.exit(await checkCommand(rest));
 }
 
-if (cmd === 'run') {
+if (cmd === 'run' || cmd === 'resume') {
   // Keep the computer awake for the whole run (best effort), by re-running
   // this command under systemd-inhibit.
   const { spawnSync } = await import('node:child_process');
@@ -96,8 +99,8 @@ if (cmd === 'run') {
     const r = spawnSync('systemd-inhibit', ['--what=sleep:idle', '--who=llm-harness', '--why=Running a project', process.execPath, process.argv[1], ...process.argv.slice(2)], { stdio: 'inherit', env: { ...process.env, HARNESS_INHIBITED: '1' } });
     process.exit(r.status ?? 1);
   }
-  const { runCommand } = await import('../lib/runner/main.mjs');
-  process.exit(await runCommand(rest));
+  const { runCommand, resumeCommand } = await import('../lib/runner/main.mjs');
+  process.exit(await (cmd === 'resume' ? resumeCommand(rest) : runCommand(rest)));
 }
 
 if (cmd === 'preflight') {

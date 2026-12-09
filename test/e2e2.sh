@@ -15,10 +15,12 @@ export E2E_RUN_ID=$$
 # A "pause" note is noticed within a second (instead of ten).
 export HARNESS_PAUSE_PEEK_SECONDS=1
 run() { "$HROOT/bin/harness" run --model fake/model --think-model fake/model --skip-preflight "$@"; echo "runner exit: $?"; }
-# Start the runner and interrupt it (Ctrl-C) once a given line appears in its log.
+resume() { "$HROOT/bin/harness" resume --skip-preflight "$@"; echo "runner exit: $?"; }
+# Start the runner (with any further arguments) and interrupt it (Ctrl-C)
+# once a given line appears in its log.
 run_and_interrupt() {
   local marker="$1" before; before=$(grep -c "$marker" logs/runner.log 2>/dev/null || true)
-  run & local rp=$!
+  run "${@:2}" & local rp=$!
   for i in $(seq 1 600); do [ "$(grep -c "$marker" logs/runner.log 2>/dev/null || echo 0)" -gt "${before:-0}" ] && break; sleep 1; done
   sleep 3; pkill -INT -f 'harness run --model fake/model'; wait $rp
 }
@@ -28,16 +30,16 @@ run_and_interrupt() {
     sleep 1
   done ) &
 echo "=== first run: interrupted while t002b's check dispute is judged"
-run_and_interrupt 't002b dispute: session started'
+run_and_interrupt 't002b dispute: session started' --budget-hours 100
 echo "=== second run: judges the dispute again; paused and resumed during t003's first attempt; interrupted during t003's review"
 run_and_interrupt 't003 verdict-1: session started'
 echo "=== status after interrupt"; git status --short | head; git log --oneline -1
 echo "=== third run: resumes at the review; interrupted during t004's slow first attempt"
 run_and_interrupt 't004 implement-1: session started'
-echo "=== fourth run (resumes; stops on the stop note)"
-run
-echo "=== fifth run (after the stop note)"
-run
+echo "=== fourth run, by harness resume (resumes; stops on the stop note)"
+resume
+echo "=== fifth run, by harness resume (after the stop note)"
+resume
 rm -f /tmp/.fake2-t003-review-$$
 archmode=$(stat -c %a archive 2>/dev/null); chmod 700 archive 2>/dev/null
 fails=0
@@ -57,6 +59,7 @@ allstate() { for b in $(git for-each-ref --format='%(refname:short)' refs/heads)
 expect "pause events recorded; the notes it acted on filed as held" "allstate | grep -qP '\tpaused\treason=note;during=implement-1' && allstate | grep -qP '\tresumed\tafter=note;by=continue;during=implement-1' && allstate | grep -qP '\tcontrol\tpause;file=[^\t]*;held=1' && allstate | grep -qP '\tcontrol\tcontinue;file=[^\t]*;held=1'"
 expect "the redo note, found at the restart in the middle of t003 (checks locked), waited for t003's replanning" "! allstate | grep -qP '\treplanned\tboundary=' && grep -qP 't003\treplanned\t.*notes=[0-9]*-?redo.md' run/state.tsv"
 expect "a dispute interrupted while judged is judged again at the restart, not the attempt redone; nothing held stays behind" "grep -q 'is judged again (the implementation is the one set aside)' archive/model-run-1/logs/runner.log && [ \$(grep -c 't002b implement-1: session started' archive/model-run-1/logs/runner.log) -eq 2 ] && allstate | grep -qP 't002b\tdispute\tn=1;decision=rejected' && ! git log --all --format=%s | grep -q 'held during the dispute' && [ -z \"\$(git for-each-ref refs/harness/held-dispute)\" ]"
+expect "harness resume continued with the recorded models; every restart kept the budget given at the start" "allstate | grep -P '\tresumed\tmodel=fake/model;think=fake/model;harness=[^;]*;budget=100\$' >/dev/null && [ \$(grep -c 'Budget: 100 h, as given with --budget-hours' archive/model-run-1/logs/runner.log) -eq 4 ] && grep -q 'finished' run/state.tsv"
 expect "pushed" "[ \"\$(git rev-parse HEAD)\" = \"\$(git -C $W/origin2.git rev-parse model/run-1)\" ]"
 expect "archive locked" "[ \"$archmode\" = 0 ]"
 echo "e2e2: $fails failure(s)"

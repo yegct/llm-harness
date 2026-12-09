@@ -313,7 +313,8 @@ Options:
   note.
 - `--budget-hours N`: model-time budget for this run (overrides
   `project.json`). The run pauses for feedback at whichever comes first: this
-  budget, or twice the model's initial estimate.
+  budget, or twice the model's initial estimate. A restart without it keeps
+  the budget given before.
 - `--machine NAME`: a machine profile other than the one for this hostname.
 - `--branch NAME`, `--new`: see "How git is used".
 - `--reopen`: reopen the finished run on the current branch for small
@@ -475,14 +476,20 @@ while paused, it behaves like Ctrl-C. A `pause` sent between sessions
 pauses at the next task boundary.
 
 **Ctrl-C** stops at once: the current session is killed and nothing more is
-committed. Run the same `harness run` command again to continue: the runner
-sees the unfinished run branch, saves any uncommitted leftovers to
-`scratch/interrupted/` and resumes at the step that was interrupted.
+committed. Run `harness resume` to continue: it runs `harness run` again
+with the options the run was last started with (the models, `--machine`;
+the budget is kept anyway), and the runner sees the unfinished run branch,
+saves any uncommitted leftovers to `scratch/interrupted/` and resumes at
+the step that was interrupted. Options given to `harness resume` replace
+the recorded ones, for example `harness resume --skip-preflight` or
+`harness resume --model aillm/other-model`. Running the same `harness run`
+command again does the same.
 
 **If the runner stops by itself** with `STOPPED:`, the message says why.
 A session that fails within a minute (wrong model name, server down,
 credentials) is a setup problem: nothing is committed, so fix it and run
-the same command again. The same goes for a harness problem in the checks.
+`harness resume` (with `--model` or `--think-model` if a model name was
+wrong). The same goes for a harness problem in the checks.
 
 ### How a task goes
 
@@ -670,6 +677,8 @@ D should strafe at the same speed as A.
 EOF
 vibe$ harness run --model aillm/qwen3.8-27b-coder --think-model aillm/qwen3.8-27b-coder-brief --reopen
 ```
+
+`harness resume --reopen` does the same with the models the run used.
 
 A session turns the notes into a few tasks (at least one note is needed;
 the design document stays as it is), then the run carries on as usual:
