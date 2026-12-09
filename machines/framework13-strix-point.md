@@ -47,6 +47,11 @@ here.
     half-float target when the extension exists: avoid transmission.
 - If something renders black, zero or flat for no visible reason, suspect
   this driver before your own maths: test with an RGBA8 texture or target.
+- At 1920x1200, an essentially-empty three.js (r187) page has measured frame
+  times from ~0.07 ms to ~17.9 ms across runs of identical code (variable;
+  invariant to antialias/alpha/shadowMap/powerPreference/desynchronized). A
+  page-side rAF probe is ~16.7 ms. Treat the 16.7 ms limit as variable:
+  re-measure on the current build rather than assume.
 
 ## three.js r187 defaults that matter (checked in the r187 source)
 
