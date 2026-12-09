@@ -31,6 +31,11 @@ here.
   channels if you need more precision.
 - RGBA8 textures work normally.
 - Shadows work on this driver: `PCFShadowMap` renders correctly under ANGLE
+- Anisotropic filtering works on this driver:
+  `renderer.capabilities.getMaxAnisotropy()` returns a usable value under
+  ANGLE/radeonsi and a repeating mipmapped `CanvasTexture` with max
+  anisotropy renders a checkerboard cleanly at grazing angles (no crawling),
+  so distant tiling patterns are safe here.
 
 ## Precautions (not verified, but follow them)
 
@@ -47,11 +52,13 @@ here.
     half-float target when the extension exists: avoid transmission.
 - If something renders black, zero or flat for no visible reason, suspect
   this driver before your own maths: test with an RGBA8 texture or target.
-- At 1920x1200, an essentially-empty three.js (r187) page has measured frame
-  times from ~0.07 ms to ~17.9 ms across runs of identical code (variable;
-  invariant to antialias/alpha/shadowMap/powerPreference/desynchronized). A
-  page-side rAF probe is ~16.7 ms. Treat the 16.7 ms limit as variable:
-  re-measure on the current build rather than assume.
+- In r187 a plain `scene.background` Color is *not* tone mapped: it becomes
+  the clear colour, converted only to the output colour space, so the
+  on-screen rgb of a flat sky equals the hex whatever `toneMapping` and
+  `toneMappingExposure` are (only texture backgrounds go through a shader).
+  `scene.fog` does not affect the background either: distant meshes fade
+  into the fog colour while a flat sky keeps its own, so a horizon seam can
+  only come from the geometry, not from the sky.
 
 ## three.js r187 defaults that matter (checked in the r187 source)
 
