@@ -43,6 +43,12 @@ Write two files, in this order, and change nothing else (except
      pixel check marked and labelled. Open them and make sure each outline
      covers what its label says (the floor, the object, the shadow if it is
      already there); move it by looking, not by calculating;
+   - **play each view through once as a correct implementation would**:
+     one line per action saying where things stand afterwards. Every
+     measure in the view must pass in that walk-through. The draft check
+     can't catch measures that contradict each other, because the
+     feature's own measures fail anyway. Locked checks that no
+     implementation can pass cost the task its one dispute;
    - mark at most two views `"keep": true` to protect this task's work in
      later tasks.
 

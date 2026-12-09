@@ -271,6 +271,13 @@ Writing good checks:
   values which already exist (the scene so far, the regression views)
   measure as expected, and that the regression views still pass. The new
   feature's own measures are expected to fail until it's built.
+- **One experiment per view.** Each action starts where the one before it
+  left the scene, and a view's probes and screenshot are all read after its
+  last action. Check each behaviour in its own view, from its own query,
+  rather than chaining several experiments in one view. If one view must
+  measure several steps, set up before each step the state that step
+  assumes (with a `js` action or a URL parameter). Never measure a movement
+  starting from where an earlier step pushed it to a limit.
 - Prefer direction and range checks with wide margins over exact values.
 - Choose viewpoints that actually show the feature being checked.
 - **Keep a close view where the measures can't see a break.** If the
