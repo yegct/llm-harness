@@ -7,7 +7,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { SessionStats, ServerPoller, parseMetrics, writeLive, LiveSession } from '../lib/live.mjs';
-import { statsLines } from '../lib/runner/report.mjs';
+import { statsLines, statusText } from '../lib/runner/report.mjs';
 
 const T0 = Date.parse('2026-12-07T10:00:00Z');
 const at = (min) => T0 + min * 60000;
@@ -179,4 +179,33 @@ test('median speeds of an even number of sessions show the exact mean of the mid
   const ev = (tps, srv, pp) => ({ event: 'phase', detail: `phase=plan;secs=60;in=1;out=100;exit=0;steps=1;tps=${tps};srvTps=${srv};ppTps=${pp}` });
   const text = statsLines([ev(23.2, 23.8, 457), ev(23.3, 24.1, 458)]).join('\n');
   assert.match(text, /Generation speed, median of sessions: 23\.95 tokens\/s as the server measured it; 23\.25 tokens\/s of step time; prompt processing 457\.5 tokens\/s$/m);
+});
+
+test('status shows the task being worked on as current, not as pending', () => {
+  const root = mkdtempSync(join(tmpdir(), 'status-'));
+  const tasks = [
+    { id: 't002', title: 'Second', estimate: 2 },
+    { id: 't003', title: 'Third', estimate: 1 },
+  ];
+  let events = [
+    { task: 't001', event: 'started', detail: 'title=First;est=1' },
+    { task: 't001', event: 'accepted', detail: '' },
+    { task: 't002', event: 'started', detail: 'title=Second;est=2' },
+  ];
+  const runner = {
+    root, branch: 'm/run-1', o: { model: 'a', thinkModel: 'b' },
+    events: () => events,
+    worklist: () => ({ tasks }),
+    currentLimits: () => ({ budget: { usedHours: 1, limitHours: Infinity }, growth: { total: 3, initial: 3, limit: 9, factor: 3 } }),
+  };
+  let text = statusText(runner, 'RUNNING');
+  assert.match(text, /1 done, 0 skipped, 0 split, 1 pending\n- Current task: t002 Second \(2 h estimated\)\n/);
+  assert.match(text, /Next pending tasks:\n\n- t003: Third \(1 h\)\n\n/);
+  assert.doesNotMatch(text, /- t002:/);
+
+  // Between tasks there is no current task, and every task left is pending.
+  events = events.slice(0, 2);
+  text = statusText(runner, 'RUNNING');
+  assert.match(text, /2 pending\n- Time used/);
+  assert.match(text, /- t002: Second \(2 h\)\n- t003: Third \(1 h\)/);
 });
