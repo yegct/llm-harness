@@ -45,8 +45,9 @@ on.
     with `RESULT: PASS` or `RESULT: FAIL` and the reasons. Screenshots are
     listed in its output: **look at them** (open the PNG files) to judge
     what you've built; passing numbers are not enough.
-  - `harness check --view <name>`: only some views, for quick iteration
-    (never a pass).
+  - `harness check --view <name>`: only the views whose names contain
+    `<name>`, for quick iteration (never a pass). For several, separate
+    them with commas: `--view a,b`.
   - `harness check --all`: with many regression views, a plain check runs
     a sample of them (those of the last three accepted tasks plus a
     rotating selection); `--all` runs every one. **Run it once before you

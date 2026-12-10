@@ -22,8 +22,8 @@ As you work:
 - **Everything about the checks is in `AGENTS.md`**: what each measure
   computes and on what scale. Don't read the harness's source code, and
   don't write scripts to re-measure the screenshots:
-  `harness check --view <name>` prints every measured value of the views
-  it runs, and the annotated screenshots show them where they are
+  `harness check --view <name>` (or `--view a,b` for several) prints every
+  measured value of the views it runs, and the annotated screenshots show them where they are
   measured.
 - **Build, then measure; don't predict.** A `harness check --view <name>`
   run takes seconds. Working out by hand or by script what a change will

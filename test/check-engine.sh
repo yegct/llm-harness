@@ -61,6 +61,7 @@ lock t001
 out="$($H check 2>&1)"; expect "full check passes" 'RESULT: PASS' "$out"; expect "banked" 'Banked' "$out"
 git rev-parse -q --verify refs/harness/banked/t001 >/dev/null && ok "bank ref exists" || bad "bank ref exists"
 out="$($H check --view spun 2>&1)"; expect "partial is never a pass" 'RESULT: PARTIAL PASS' "$out"
+out="$($H check --view spun --view perf 2>&1)"; expect "repeated --view runs every named view" 'views matching spun, perf' "$out"; expect "repeated --view: first view ran" 'View "spun"' "$out"; expect "repeated --view: second view ran" 'View "perf"' "$out"
 sed -i 's/0.99/0.5/' tasks/t001/checks.json
 out="$($H check 2>&1)"; expect "tampered lock fails" 'changed since it was locked' "$out"
 git checkout -q tasks/t001/checks.json 2>/dev/null || sed -i 's/"min": 0.5/"min": 0.99/' tasks/t001/checks.json
