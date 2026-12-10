@@ -59,6 +59,11 @@ here.
   `scene.fog` does not affect the background either: distant meshes fade
   into the fog colour while a flat sky keeps its own, so a horizon seam can
   only come from the geometry, not from the sky.
+- The runner reverts any path a send-back attempt wrote (including `shots/`
+  and per-task `tasks/<id>/shots/` directories), while the task's other
+  record files (`changes.md`, `attempt-log.md`) persist and are committed.
+  Shot files therefore only persist for an accepted attempt; a task whose
+  deliverable is shot files cannot survive a send-back.
 
 ## three.js r187 defaults that matter (checked in the r187 source)
 
