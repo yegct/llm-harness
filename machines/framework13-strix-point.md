@@ -22,48 +22,22 @@ here.
   `--use-gl=angle --use-angle=gl-egl --ignore-gpu-blocklist` (with Playwright's
   own Chromium). The harness adds them itself.
 
-## Driver quirks (verified)
+## What works on this driver (verified)
 
-- **Single-channel and float data textures read as zero** in shaders. An
-  `R8` or `R32F` texture (for example a `DataTexture` with `RedFormat` or
-  `FloatType`) samples as 0 everywhere, with no error. Use `RGBAFormat` with
-  `UnsignedByteType` (RGBA8) for data textures, packing values into the
-  channels if you need more precision.
-- RGBA8 textures work normally.
-- Shadows work on this driver: `PCFShadowMap` renders correctly under ANGLE
-- Anisotropic filtering works on this driver:
-  `renderer.capabilities.getMaxAnisotropy()` returns a usable value under
-  ANGLE/radeonsi and a repeating mipmapped `CanvasTexture` with max
-  anisotropy renders a checkerboard cleanly at grazing angles (no crawling),
-  so distant tiling patterns are safe here.
-
-## Precautions (not verified, but follow them)
-
-- **Avoid float and half-float textures and render targets.**
-  `EXT_color_buffer_float` is reported, but given the quirk above, results
-  may be silently wrong. Use `UnsignedByteType` render targets.
-- Some three.js paths default to half-float without saying so:
-  - `EffectComposer` (`three/addons/postprocessing/EffectComposer.js`)
-    creates `HalfFloatType` render targets unless you pass your own: pass a
-    `WebGLRenderTarget` with `type: THREE.UnsignedByteType`.
-  - `WebGLRenderer`'s `setEffects()` requires `outputBufferType` of
-    `HalfFloatType` or `FloatType`: don't use it.
-  - Transmission (`MeshPhysicalMaterial.transmission`) renders through a
-    half-float target when the extension exists: avoid transmission.
-- If something renders black, zero or flat for no visible reason, suspect
-  this driver before your own maths: test with an RGBA8 texture or target.
-- In r187 a plain `scene.background` Color is *not* tone mapped: it becomes
-  the clear colour, converted only to the output colour space, so the
-  on-screen rgb of a flat sky equals the hex whatever `toneMapping` and
-  `toneMappingExposure` are (only texture backgrounds go through a shader).
-  `scene.fog` does not affect the background either: distant meshes fade
-  into the fog colour while a flat sky keeps its own, so a horizon seam can
-  only come from the geometry, not from the sky.
-- The runner reverts any path a send-back attempt wrote (including `shots/`
-  and per-task `tasks/<id>/shots/` directories), while the task's other
-  record files (`changes.md`, `attempt-log.md`) persist and are committed.
-  Shot files therefore only persist for an accepted attempt; a task whose
-  deliverable is shot files cannot survive a send-back.
+- **Float and half-float textures and render targets work.**
+  `OES_texture_float_linear` and `EXT_color_buffer_float` are available;
+  `R8`, `R32F`, `RGBA16F` and `RGBA32F` textures sample correctly with
+  nearest and linear filtering, and a `HalfFloatType` render target can be
+  rendered into and sampled. `EffectComposer`'s half-float targets and
+  transmission are fine.
+- A single-channel texture (`RedFormat`) holds its value in `.r` only:
+  `.g` and `.b` read 0 and `.a` reads 1. A shader that reads another
+  channel sees zero; that is WebGL, not a driver fault. A `DataTexture`
+  without `needsUpdate = true` also samples as black.
+- Shadows: `PCFShadowMap` renders correctly under ANGLE.
+- Anisotropic filtering: `renderer.capabilities.getMaxAnisotropy()` returns
+  a usable value, and a repeating mipmapped texture at max anisotropy stays
+  clean at grazing angles, so distant tiling patterns are safe.
 
 ## three.js r187 defaults that matter (checked in the r187 source)
 
@@ -77,25 +51,34 @@ here.
 - `renderer.toneMapping` is `THREE.NoToneMapping` (exposure 1.0). Bright
   lighting clips rather than rolls off unless you choose a tone mapping, for
   example `THREE.ACESFilmicToneMapping` or `THREE.AgXToneMapping`.
-- Shadows are off by default: set `renderer.shadowMap.enabled = true` (type
-  `PCFShadowMap`), and `castShadow` / `receiveShadow` per object and light.
+- `ACESFilmicToneMapping` darkens deep shadows and lifts mid-tones compared
+  with no tone mapping: linear 0.01 grey shows as about 8/255 instead of
+  26/255, linear 0.18 as 0.50 instead of 0.46 (sRGB).
+- **A flat `scene.background` colour and the fog colour are not tone
+  mapped.** Both reach the canvas as exactly their hex, whatever
+  `toneMapping` and `toneMappingExposure` are: the background becomes the
+  clear colour, and `fog_fragment` (linear `Fog` and `FogExp2` alike) blends
+  after tone mapping and colour-space conversion. Fog does not touch the
+  background, so set the fog colour to the background's hex for a seamless
+  horizon. This holds when rendering straight to the canvas; into a render
+  target (for example with `EffectComposer`) both are in linear working
+  space and are tone mapped later, like everything else.
+- Shadows are off by default: set `renderer.shadowMap.enabled = true`, and
+  `castShadow` / `receiveShadow` per object and light. The default type is
+  `PCFShadowMap`; `PCFSoftShadowMap` has been removed and falls back to
+  `PCFShadowMap` with a warning.
 - A `ShaderMaterial` writes its output as-is: if your shader computes linear
   colour, include `#include <colorspace_fragment>` (and
   `#include <tonemapping_fragment>` if you use tone mapping) at the end of
   the fragment shader, as three.js's own shaders do.
-- `PCFSoftShadowMap` is deprecated and silently converted to `PCFShadowMap`.
-- ACESFilmicToneMapping scales color by exposure/0.6 before the RRT/ODT fit,
-  crushing darks far harder than the common Narkowicz fit. FogExp2 is the
-  exception: fog_fragment blends in sRGB output space after tone mapping,
-  so on-screen fog is (approximately) the sRGB value of the hex — set it
-  equal to the toneMapped:false horizon hex for a seamless horizon.
-- r187 light intensities are physical units: a `MeshStandardMaterial`
-  diffuse response is albedo * NdotL * intensity / pi (no legacy-lights
-  scaling), so moderate intensities (hemisphere ~1.0 plus directional ~1.5)
-  render bright gray, not clipped white.
+- Light intensities are physical units: a `MeshStandardMaterial` diffuse
+  response is albedo * irradiance / pi (no legacy-lights scaling), where a
+  directional light gives irradiance NdotL * intensity and a hemisphere
+  light its sky/ground mix. Moderate intensities (hemisphere ~1.0 plus
+  directional ~1.5) render bright grey, not clipped white.
 
 ## Performance notes
 
 - Frame time varies by several milliseconds between identical measurements
-  on this machine (some frames are held to 60 fps); the harness takes the
-  median of three runs. Leave margin under the frame-time limit.
+  on this machine; the harness takes the median of three runs. Leave margin
+  under the frame-time limit.

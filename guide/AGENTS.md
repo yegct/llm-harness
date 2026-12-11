@@ -80,9 +80,8 @@ on.
   when an API doesn't behave as you expect, check the reference for this
   version rather than guessing.
 - The machine profile: `{{MACHINE}}`. **Read it before writing rendering
-  code**: it lists driver quirks (some texture formats silently read as
-  zero here) and the colour-space and tone-mapping defaults of this
-  three.js version.
+  code**: it lists what is verified to work on this GPU and the
+  colour-space, tone-mapping and fog behaviour of this three.js version.
 
 ## The test contract
 
