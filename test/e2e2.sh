@@ -41,7 +41,9 @@ resume
 echo "=== fifth run, by harness resume (after the stop note)"
 resume
 rm -f /tmp/.fake2-t003-review-$$
+# archive/ is locked (mode 000); open it, and unpack each archived run's .tar.xz.
 archmode=$(stat -c %a archive 2>/dev/null); chmod 700 archive 2>/dev/null
+for t in archive/*.tar.xz; do [ -e "$t" ] || continue; tar -xf "$t" -C archive && rm "$t"; done
 fails=0
 expect() { if eval "$2"; then echo "ok   $1"; else echo "FAIL $1"; fails=$((fails + 1)); fi; }
 expect "design document untouched" "[ \"\$(cat DESIGN.md)\" = '# Flags' ]"

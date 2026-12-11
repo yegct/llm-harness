@@ -28,8 +28,12 @@ for i in $(seq 1 900); do grep -q 'paused.*reason=growth' run/state.tsv 2>/dev/n
 printf 'continue\n' > inbox/03-continue.md; touch -d '-2 minutes' inbox/03-continue.md
 wait $RP
 echo "runner exit: $?"
-# archive/ is locked (mode 000); open it to check what's inside.
+# archive/ is locked (mode 000); open it to check what's inside. Each
+# archived run is a .tar.xz: unpack() replaces the new ones by their
+# folders (the runner numbers later archives the same either way).
+unpack() { for t in archive/*.tar.xz; do [ -e "$t" ] || continue; tar -xf "$t" -C archive && rm "$t"; done; }
 archmode=$(stat -c %a archive 2>/dev/null); chmod 700 archive 2>/dev/null
+packed=$(ls archive); unpack
 # Expected outcome.
 fails=0
 expect() { if eval "$2"; then echo "ok   $1"; else echo "FAIL $1"; fails=$((fails + 1)); fi; }
@@ -48,7 +52,7 @@ expect "t004 retired t001-spun and was accepted" "grep -qP 't004\tretired\tview=
 expect "verdict saw the retirement" "grep -q 'retired earlier checks' archive/model-run-1/logs/t004/verdict-1-prompt.md"
 expect "report: total task times and harness version" "grep -q 'Actual, all sessions' run/report.md && grep -q 'actual in all sessions' run/report.md && grep -q -- '- Harness: .* (from the start)' run/report.md"
 expect "replanning sees total task times" "grep -q 'Actual, all sessions' archive/model-run-1/logs/t002/replan-prompt.md"
-expect "run's logs and scratch archived at the end" "[ -d archive/model-run-1/logs/t001 ] && [ -d archive/model-run-1/scratch ] && [ ! -e logs ] && [ ! -e scratch ] && grep -q 'Archiving logs/' archive/model-run-1/logs/runner.log"
+expect "run's logs and scratch archived at the end, compressed" "echo \"\$packed\" | grep -qx model-run-1.tar.xz && ! echo \"\$packed\" | grep -qx model-run-1 && [ -d archive/model-run-1/logs/t001 ] && [ -d archive/model-run-1/scratch ] && [ ! -e logs ] && [ ! -e scratch ] && grep -q 'Archiving logs/' archive/model-run-1/logs/runner.log"
 expect "archive locked at the end" "[ \"$archmode\" = 0 ]"
 expect "a timed-out boundary replanning isn't retried; its note goes to t001's replanning" "grep -qP '\t-\tnotes-carried\t[0-9]*-?02-note.md' run/state.tsv && [ \$(grep -cP '\t-\treplanned\tboundary=' run/state.tsv) -eq 1 ] && grep -q 'handed over again' archive/model-run-1/logs/t001/replan-prompt.md && grep -qP 't001\treplanned\t.*notes=[0-9]*-?02-note.md' run/state.tsv"
 expect "t004's dispute was upheld and its check corrected" "grep -qP 't004\tdispute\tn=1;decision=upheld' run/state.tsv && [ -s tasks/t004/checks-original.json ] && [ -s tasks/t004/dispute-1.md ] && [ -s tasks/t004/check-dispute-1.md ] && grep -q 'checks were corrected' archive/model-run-1/logs/t004/verdict-1-prompt.md"
@@ -62,7 +66,7 @@ expect "pushed" "[ \"\$(git rev-parse HEAD)\" = \"\$(git -C $W/origin.git rev-pa
 printf 'about: general\nPlease add one more flag.\n' > inbox/tweak.md; touch -d '-2 minutes' inbox/tweak.md
 "$HROOT/bin/harness" run --model fake/model --think-model fake/model --skip-preflight --reopen > "$W/reopen.txt" 2>&1
 echo "reopen exit: $?"
-chmod 700 archive 2>/dev/null
+chmod 700 archive 2>/dev/null; unpack
 expect "reopened, planned a tweak task, finished again with final-2" "grep -qP '\treopened\tsegment=2' run/state.tsv && grep -qP '\treopen-planned\ttasks=1' run/state.tsv && git -C $W/origin.git rev-parse -q --verify refs/tags/model/run-1/final-2 >/dev/null && [ \$(grep -cP '\tfinished\t' run/state.tsv) -eq 2 ]"
 expect "report shows the segments separately" "grep -q '^## Segments' run/report.md && grep -q '| original run |' run/report.md && grep -q '| reopened (2) |' run/report.md"
 expect "project README written by the harness, saying finished" "head -1 README.md | grep -q 'Written by llm-harness' && grep -q '^# A cube demo' README.md && grep -q 'Finished' README.md"
@@ -72,7 +76,7 @@ expect "the pause banner went to runner.log" "grep -q '### PAUSED' archive/model
 # before a new run starts (this new run fails at once: FAKE_MODE=fail).
 mkdir -p scratch && touch scratch/leftover && printf 'about: general\nfor the new run\n' > inbox/fresh.md
 OPENCODE="$HROOT/test/fake-opencode" FAKE_SCRIPT= FAKE_MODE=fail "$HROOT/bin/harness" run --model fake/model --think-model fake/model --skip-preflight --new > /dev/null 2>&1
-archmode=$(stat -c %a archive 2>/dev/null); chmod 700 archive 2>/dev/null
+archmode=$(stat -c %a archive 2>/dev/null); chmod 700 archive 2>/dev/null; unpack
 expect "leftovers archived before a new run, notes kept for it" "[ -e archive/model-run-1-3/scratch/leftover ] && [ -e inbox/fresh.md ] && [ ! -e archive/model-run-1-3/inbox ]"
 expect "archive locked again" "[ \"$archmode\" = 0 ]"
 expect "new run numbered from the NAS: model/run-2" "[ \"\$(git rev-parse --abbrev-ref HEAD)\" = model/run-2 ]"

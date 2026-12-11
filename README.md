@@ -367,12 +367,22 @@ The logs include the model's reasoning, between `(thinking)` and
 thinks). `logs/<task>/<phase>-prompt.md` is exactly what each session was told,
 `<phase>.jsonl` the raw opencode events, and `logs/runner.log` the pane's
 lines. When a run finishes, its `logs/`, `scratch/` and `dist/` (and any inbox
-notes it never read) move to `archive/<branch>/` (the slash a dash), e.g.
-`archive/qwen3.8-27b-coder-run-2/logs/t004/implement-1.log`, so the next run
-starts clean. A new run also archives anything an unfinished run left behind
-before it starts. `archive/` is **locked** (mode 000) so the model can't
-stumble on earlier runs' work; to look inside, as `vibe`: `chmod 700 archive`
-(the runner locks it again when it next starts or archives).
+notes it never read) are compressed into `archive/<branch>.tar.xz` (the
+slash a dash), e.g. `archive/qwen3.8-27b-coder-run-2.tar.xz`, so the next
+run starts clean. A new run also archives anything an unfinished run left
+behind before it starts. `archive/` is **locked** (mode 000) so the model
+can't stumble on earlier runs' work; to look inside, as `vibe`:
+
+```bash
+vibe$ chmod 700 archive        # the runner locks it again when it next starts or archives
+vibe$ mkdir -p /tmp/runs && tar -xf archive/qwen3.8-27b-coder-run-2.tar.xz -C /tmp/runs
+vibe$ less /tmp/runs/qwen3.8-27b-coder-run-2/logs/t004/implement-1.log
+```
+
+Compressing uses xz at its highest setting (`-9e`), which comes with
+every Debian and Mint install. If it fails, the run's files stay in an
+ordinary folder, `archive/<branch>/`, and `runner.log` says why. Runs
+archived before compressing was added are folders too.
 
 **Status**: `run/status.md`, rewritten at every task boundary: tasks done,
 skipped and pending (the next pending tasks and every skipped task, with
@@ -585,7 +595,7 @@ its **showcase** views, the runner makes the final build and writes the
 - **Ignored** (in the project folder, never committed, survive resets):
   `inbox/`, `logs/`, `scratch/` (the model's throwaway files, check output),
   `dist/` (intermediate builds), `archive/` (earlier runs' logs, scratch and
-  builds).
+  builds, one `.tar.xz` per run).
 - **Earlier runs are hidden from each run**: when a run starts or resumes,
   the runner removes other runs' branches and tags from the project's local
   repository (only those the NAS has, so nothing is lost), limits fetching
