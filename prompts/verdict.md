@@ -9,6 +9,7 @@ the result looks wrong; that is what you are here to catch.
 This directory contains everything you may use:
 
 - `task.md`: the task, as planned;
+- `later-tasks.md`: the tasks planned after this one;
 - `DESIGN.md`: the owner's design document;
 - `changes.md`: the implementer's short summary of what changed;
 - `check-results.md` and `checks.json`: the locked checks' results (all
@@ -27,7 +28,8 @@ If you're unsure which picture is which, open it from `shots/` by name.
 
 How to do it, in about 10 minutes:
 
-1. Read `task.md`. Skim `DESIGN.md`. **Don't read `changes.md` yet.**
+1. Read `task.md`. Skim `DESIGN.md` and `later-tasks.md`. **Don't read
+   `changes.md` yet.**
 2. Look at each screenshot **once**, and in your reply write two or three
    lines per screenshot, by name, saying in your own words what it shows,
    including anything odd. Ask: does it show what the task says it should?
@@ -47,7 +49,8 @@ the measuring. A passing check shows that something is there, not that it
 looks right. Keep your thinking short. If you can't see a problem,
 accept. Send back only for something specific that is missing or visibly
 wrong (including anything torn or broken, even if the task doesn't
-mention it), not for things later tasks will add.
+mention it), not for things later tasks will add: if `later-tasks.md`
+plans it, its absence now is expected.
 
 `verdict.md`'s first line must be exactly one of:
 
