@@ -311,6 +311,12 @@ session's instructions cover that.
   3 hours**: one visible change or one technical step, with its own
   checks. Smaller tasks pass far more often than big ones. The times of
   finished tasks are shown when replanning; use them.
+- **Every task changes the demo's source (`src/`).** No task only
+  verifies, re-checks, strengthens checks, takes screenshots or records
+  evidence: the harness re-checks every task's kept views by itself, and
+  it reverts screenshots a task writes. If earlier work already delivered
+  a pending task, drop it; if only part of it is missing, narrow it to
+  that part.
 - `Depends on:` is `none` or IDs that are done or listed higher up.
 - Nothing else may be in the file: no preamble, no finished tasks, no
   status.

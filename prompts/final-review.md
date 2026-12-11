@@ -27,6 +27,12 @@ starting at ID **{{NEXT_ID}}**, at most {{MAX_ADD}} tasks, each 1 to 3
 hours. Only add what the design really needs; this is the last chance to
 add work{{LAST_ROUND}}.
 
+"More work" means something **visible in the product** is missing or
+wrong, and each task you add changes the demo's source to fix it. Weak or
+missing check coverage is not a reason: don't add tasks to verify,
+re-check, strengthen checks or capture screenshots. If you can't name a
+visible defect, the result is "done".
+
 ```markdown
 # Worklist
 

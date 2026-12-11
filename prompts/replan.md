@@ -20,6 +20,10 @@ If a change is needed, update **`worklist.md`** (format in `AGENTS.md`):
   descriptions and estimates. Estimates are a task's whole time; use the
   actual times above to size them: aim for 1 to 3 hours.
 - Don't add tasks just to polish; add them when the design needs them.
+- **Drop any pending task whose work is already in the build** (this
+  task, or a split, may have delivered it early). Don't turn it into a
+  "verify" or "check" task: every task changes `src/` (see "worklist.md"
+  in `AGENTS.md`).
 - Task descriptions say what the task delivers and what "done" looks
   like, never how to plan, check or build it.
 - **Prune `LESSONS.md`**: remove any lesson that is a strategy for writing
