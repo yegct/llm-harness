@@ -54,7 +54,10 @@ looks right. Keep your thinking short. If you can't see a problem,
 accept. Send back only for something specific that is missing or visibly
 wrong (including anything torn or broken, even if the task doesn't
 mention it), not for things later tasks will add: if `later-tasks.md`
-plans it, its absence now is expected.
+plans it, its absence now is expected. Small text in a screenshot is
+easily misread: don't send back for the spelling or wording of text you
+read there, only for text that is missing, unreadable, covering
+something, or plainly the wrong content.
 
 `verdict.md`'s first line must be exactly one of:
 
