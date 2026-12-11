@@ -2,14 +2,14 @@
 // pinned import map with an integrity hash per file. No network needed.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { readFileSync, rmSync, mkdirSync, writeFileSync, cpSync } from 'node:fs';
+import { readFileSync, rmSync, mkdirSync, writeFileSync, cpSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { build, threeCdnBase } from '../lib/build.mjs';
 import { HARNESS_ROOT } from '../lib/paths.mjs';
 
-const R = '/tmp/harness-build-test';
-rmSync(R, { recursive: true, force: true });
-mkdirSync(R);
+const R = mkdtempSync(join(tmpdir(), 'harness-build-test-'));
+process.on('exit', () => rmSync(R, { recursive: true, force: true }));
 cpSync(join(HARNESS_ROOT, 'fixtures', 'hello', 'src'), join(R, 'src'), { recursive: true });
 // Also import an addon by its long name: it must reach the page as three/addons/.
 const main = join(R, 'src', 'main.js');

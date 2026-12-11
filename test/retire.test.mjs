@@ -2,12 +2,14 @@
 // plan-time list of earlier measures that overlap a task's own checks.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { readEvents, retiredViews, retiredDetail, retiredName } from '../lib/state.mjs';
 import { readRetire, activeRegressions, withoutRetired } from '../lib/checks/retire.mjs';
 import { overlappingMeasures, viewpoint } from '../lib/checks/command.mjs';
 
-const R = '/tmp/retire-test';
-fs.rmSync(R, { recursive: true, force: true });
+const R = fs.mkdtempSync(join(tmpdir(), 'harness-retire-test-'));
+process.on('exit', () => fs.rmSync(R, { recursive: true, force: true }));
 fs.mkdirSync(`${R}/run`, { recursive: true });
 const write = (f, s) => { fs.mkdirSync(`${R}/${f.split('/').slice(0, -1).join('/')}`, { recursive: true }); fs.writeFileSync(`${R}/${f}`, s); };
 
