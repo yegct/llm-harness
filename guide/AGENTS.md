@@ -382,6 +382,10 @@ Your questions to the project's owner. They are answered whenever the owner
 gets to them, possibly much later, so **never wait**: proceed on your
 default.
 
+**Choices the design leaves open are yours**: key bindings, colours,
+sizes, camera style and the like. Make them and don't ask. Ask only when
+the answer could change the plan substantially.
+
 ```markdown
 # Questions
 
