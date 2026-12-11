@@ -16,6 +16,11 @@ Compare what the screenshots show with `DESIGN.md` and the definition of
 done. Is anything the design asks for missing, broken or clearly below what
 was planned?
 
+Then look at the default view as the owner will first see it. Are the
+design's main objects clearly the subject of the picture: a sensible
+size, well lit, not lost in the distance, dark against the light or
+hidden behind text? If not, that is a visible defect.
+
 Write **`final-review.md`** here. Its first line must be exactly one of:
 
     Result: done
