@@ -333,6 +333,13 @@ knowing). Every session reads it.
   version with `(machine)` at the start**, for example "(machine) Shadow
   maps render correctly under ANGLE here". The owner may copy them into the
   machine profile.
+- **If the machine profile is wrong**, say so in a `(machine)` lesson that
+  starts "Contradicts the profile:", giving the correct fact and, in a few
+  words, the evidence: for example "(machine) Contradicts the profile: R8
+  textures sample correctly; a 2×2 R8 `DataTexture` read 0.5 in `.r`".
+  Only a minimal test of that one thing is evidence; a problem in your own
+  scene that goes away when you change something is not. Once you have
+  that evidence, go by it rather than the profile.
 
 - One or two lines per lesson. Write the general fact, not the story of
   how you found it.

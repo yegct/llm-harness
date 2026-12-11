@@ -651,8 +651,10 @@ session reads it, and the model can't change it. The model marks lessons of
 that kind `(machine)` in `LESSONS.md`; the report lists them under
 "Candidates for the machine profile", and the final banner says how many.
 They are also in the project's `run/lessons-to-add.md`, as a list wrapped
-like the profile's, ready to paste. Copy the ones that hold into the
-profile yourself, as `chris`:
+like the profile's, ready to paste. A candidate that starts "Contradicts
+the profile:" says an existing entry is wrong: check its evidence, then
+correct or remove that entry. Copy the ones that hold into the profile
+yourself, as `chris`:
 
 ```bash
 you$ cd /opt/llm-harness
