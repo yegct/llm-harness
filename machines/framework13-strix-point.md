@@ -89,7 +89,10 @@ here.
   exception: fog_fragment blends in sRGB output space after tone mapping,
   so on-screen fog is (approximately) the sRGB value of the hex — set it
   equal to the toneMapped:false horizon hex for a seamless horizon.
-
+- r187 light intensities are physical units: a `MeshStandardMaterial`
+  diffuse response is albedo * NdotL * intensity / pi (no legacy-lights
+  scaling), so moderate intensities (hemisphere ~1.0 plus directional ~1.5)
+  render bright gray, not clipped white.
 
 ## Performance notes
 
