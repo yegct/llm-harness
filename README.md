@@ -710,10 +710,11 @@ test/                  tests, including a fake opencode and scripted fake models
 
 Tests (no model needed; with software rendering outside the laptop, set
 `HARNESS_MACHINE_FILE`, `HARNESS_CHROME_PATH` and `HARNESS_ALLOW_SOFTWARE=1`):
-`test/check-engine.sh`, `node test/worklist.test.mjs`,
-`node test/mechanics.test.mjs`, `node test/session.test.mjs`,
-`node --test test/offlimits.test.mjs`, `node --test test/live.test.mjs`, `node --test test/watch.test.mjs`, `node --test test/watch-notes.test.mjs`, and the
-end-to-end runs `test/e2e.sh` and `test/e2e2.sh`.
+
+- `npm test`: the unit tests, every `test/*.test.mjs` (about 15 s);
+- `test/check-engine.sh`: `harness check` against the fixture demo;
+- `test/e2e.sh` and `test/e2e2.sh`: whole runs with scripted fake models
+  (a few minutes each; run them one at a time, never during a real run).
 
 ## License
 
