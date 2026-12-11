@@ -38,7 +38,11 @@ How to do it, in about 10 minutes:
    floating pieces, stray spikes, holes, things seen through other things?
    Faceted or low-poly is fine; torn is not.
 3. Now read `changes.md` and compare it with what you wrote. Does it claim
-   something the screenshots don't show? Does it report a large change to
+   the page shows something the screenshots don't? Only claims about
+   what the page shows count: mistakes in its bookkeeping (which files
+   exist, image sizes, counts, check values) are not a reason to send
+   back, and nor are identical screenshots of views that should look
+   alike. Does it report a large change to
    something outside the task (a light made several times stronger, a
    camera moved, a colour changed) to keep a check passing? That bends the
    scene to fit a check: send back, unless the task asked for the change.
