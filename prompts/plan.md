@@ -33,6 +33,9 @@ Write two files, in this order, and change nothing else (except
    - measure regions rather than points, and never work out screen
      positions by hand or with a script (see "Writing good checks" in
      `AGENTS.md`): if a check needs that, choose a different check;
+   - for an effect the build doesn't show yet (a shadow, a reflection, a
+     glow), use probes and a close view for the reviewer, not a region
+     placed where you predict it will fall;
    - **compare rather than pin colours**: say brightness and colour as a
      comparison with another area of the same view (`brighterThan`,
      `darkerThan`, `differsFrom`) or a colour family (`minDiff`), and keep

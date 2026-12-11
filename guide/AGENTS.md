@@ -241,6 +241,15 @@ Writing good checks:
   every check run also saves `<view>-annotated.png`, the screenshot with
   each region outlined and each pixel check marked, labelled, and coloured
   by result. Place and adjust regions by looking at those.
+- **An effect the build doesn't show yet is the reviewer's to judge.**
+  Where a shadow, reflection, highlight or glow will fall depends on the
+  implementation, and the draft check can't show it, so any region placed
+  on it is a prediction. Don't place one. Check the effect with probes
+  (shadows enabled, the objects cast and receive them, the light exists),
+  one region showing that the area around it is still drawn (the floor
+  still textured, not black), and a close view of where it should appear,
+  so the reviewer sees it. A later task that changes the effect can
+  measure it by looking, once it is on the screen.
 - **Compare; don't pin colours.** The colour that reaches the screen comes
   out of the lights, fog, materials, tone mapping and colour space, so you
   can't predict it, and later tasks will change it. Say what the task
