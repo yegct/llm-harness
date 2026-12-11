@@ -11,6 +11,7 @@
 //   t003 fails twice and is split into t003a and t003b; t003a passes;
 //   t003b fails twice, the rethink changes approach, it fails again: skipped.
 //   Final review round 1 adds t005; round 2 says done. Showcase: two views.
+//   Reopened for a tweak (t006): its final review says done at once.
 import { readFileSync, writeFileSync, mkdirSync, existsSync, cpSync, appendFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -49,7 +50,8 @@ export default async function ({ prompt, message, cwd, step, sh, files }) {
     if (id === 't004') w(`tasks/${id}/retire.json`, JSON.stringify([{ view: 't001-spun', reason: 't004 deliberately halves the rotation speed that this view measures' }]));
     // ... and a wrong check, which no correct implementation can pass.
     if (id === 't004') w(`tasks/${id}/checks.json`, JSON.stringify({ views: [{ name: 'has-t004', probes: [{ label: 't004 flag', js: 'window.__demo.t004 === false', truthy: true }], keep: true }] }, null, 2));
-    sh(`${H} check --draft tasks/${id}/checks.json || true`);
+    // One draft check from inside a session is enough; each costs seconds.
+    if (id === 't001') sh(`${H} check --draft tasks/${id}/checks.json || true`);
     return step(`planned ${id}`);
   }
   if ((m = head.match(/implement task (t\d{3}[a-e]?) \(attempt (\d+)/))) {
@@ -60,7 +62,8 @@ export default async function ({ prompt, message, cwd, step, sh, files }) {
     else if (!fail) appendFileSync(join(cwd, 'src/main.js'), `\nwindow.__demo.${id} = true;\n`);
     if (id === 't004') writeFileSync(join(cwd, 'src/main.js'), readFileSync(join(cwd, 'src/main.js'), 'utf8').replace('simTime * 0.5', 'simTime * 0.25'));
     else appendFileSync(join(cwd, 'src/main.js'), `\n// ${id} attempt ${n}: not working\n`);
-    const out = sh(`${H} check || true`);
+    // The runner checks every attempt itself; one in-session check is enough.
+    const out = id === 't001' ? sh(`${H} check || true`) : '';
     if (!fail) w(`tasks/${id}/changes.md`, `Set the ${id} flag.\n`);
     if (id === 't004' && n === '1') w(`tasks/${id}/check-dispute.md`, 'View has-t004, probe "t004 flag": it demands the flag be false, but the task is to set it true.\n');
     if (id === 't002' && n === '2') writeFileSync(join(cwd, 'LESSONS.md'), '# Lessons\n\n- Flags live on window.__demo.\n- (machine) The fake GPU draws flags\n  in fake colours.\n- Another lesson.\n');
@@ -112,7 +115,10 @@ export default async function ({ prompt, message, cwd, step, sh, files }) {
   if ((m = head.match(/final review \(round (\d)/))) {
     const round = m[1];
     const next = prompt.match(/starting at ID\s+\*\*(t\d{3})\*\*/)[1];
-    if (round === '1') {
+    // The reopened segment (its tweak task is in progress.md) is done at once:
+    // the original run already covered a round that asks for more work.
+    const reopened = existsSync(join(cwd, 'progress.md')) && /Tweak flag/.test(readFileSync(join(cwd, 'progress.md'), 'utf8'));
+    if (round === '1' && !reopened) {
       w('final-review.md', 'Result: more work\n\nOne more flag.\n');
       w('worklist.md', `# Worklist\n\n${block(next, 'Last flag', 'none', 1)}`);
     } else w('final-review.md', 'Result: done\n\nAll there.\n');
