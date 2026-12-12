@@ -274,6 +274,28 @@ vibe$ git push -u origin main
 
 (Copy the design document somewhere `vibe` can read it, such as `/tmp`.)
 
+### Optional: design with the model
+
+Have no design document yet? Start from an idea instead:
+
+```bash
+vibe$ mkdir ~/projects/andes-condor && cd ~/projects/andes-condor
+vibe$ harness design
+vibe$ git remote add origin vibe-git:git/llm-projects/andes-condor.git
+vibe$ git push -u origin main
+```
+
+In an empty folder `harness design` initializes git (it also works in a clean
+repository without `DESIGN.md`). opencode starts as for `harness discuss`
+below. The model reads the agent guide, so it knows what the harness can
+build, and asks what you'd like to make. Give it a rough idea: it proposes a
+complete design, marks which parts are its own suggestions, and works
+through the open points with you one question at a time. When you're happy,
+ask it to write `DESIGN.md`, then quit opencode. Only `DESIGN.md` is kept and
+committed. So is `project.json`, if you agreed on a frame rate, startup
+limit or budget other than the defaults. Read the design and change anything
+you like before the run.
+
 ### Optional: discuss the design first
 
 ```bash
@@ -706,7 +728,7 @@ functionality) is a different matter, not supported yet.
 ## The harness itself
 
 ```
-bin/harness            the command (run, discuss, preflight; build, check, time)
+bin/harness            the command (run, design, discuss, preflight; build, check, time)
 lib/                   build, checks, runner, sessions, worklist, inbox, guard
 prompts/               one prompt per session type
 guide/AGENTS.md        the agent guide copied into every project

@@ -83,3 +83,75 @@ test('the inbox created by harness discuss is ignored locally and survives the g
   assert.equal(sh('git status --porcelain'), '?? discussion.md\n');
   assert.equal(fs.readFileSync(D + '/.git/info/exclude', 'utf8').split('\n').filter((l) => l === 'inbox/').length, 1);
 });
+
+// "harness design" and "harness discuss" run opencode interactively; here a
+// fake opencode stands in for the model and writes what FAKE_WRITES lists
+// ("file=content;..."; "@prompt" as content: the first line of the prompt).
+{
+  const fake = join(T, 'fake-opencode');
+  fs.writeFileSync(fake, `#!/bin/sh
+prompt=$(ls logs/*-prompt.md)
+IFS=';'
+for w in $FAKE_WRITES; do
+  f=\${w%%=*}; c=\${w#*=}
+  if [ "$c" = "@prompt" ]; then head -1 "$prompt" > "$f"; else printf '%s' "$c" > "$f"; fi
+done
+`, { mode: 0o755 });
+  const session = async (name, dir, writes, extra = []) => {
+    const { designCommand, discussCommand } = await import('../lib/discuss.mjs');
+    const env = { OPENCODE: fake, FAKE_WRITES: writes, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' };
+    const saved = Object.fromEntries(Object.keys(env).map((k) => [k, process.env[k]]));
+    const cwd = process.cwd(), log = console.log;
+    Object.assign(process.env, env); process.chdir(dir); console.log = () => {};
+    try { return await (name === 'design' ? designCommand : discussCommand)(['--machine', 'framework13-strix-point', '--model', 'x/y', ...extra]); } finally {
+      process.chdir(cwd); console.log = log;
+      for (const [k, v] of Object.entries(saved)) if (v === undefined) delete process.env[k]; else process.env[k] = v;
+    }
+  };
+
+  test('harness design in an empty folder initializes git and keeps only DESIGN.md and project.json', async () => {
+    const { R, sh } = repo('design-empty');
+    assert.equal(await session('design', R, 'DESIGN.md=@prompt;project.json={"frameRate":30};stray.md=x'), 0);
+    assert.equal(sh('git rev-parse --abbrev-ref HEAD').trim(), 'main');
+    assert.equal(sh('git log --format=%s').trim(), 'Design\nHarness: agent guide');
+    assert.match(sh('git log -1 --format=%b'), /Model: x\/y/);
+    assert.equal(sh('git show --name-only --format= HEAD').trim(), 'DESIGN.md\nproject.json');
+    assert.equal(fs.readFileSync(R + '/DESIGN.md', 'utf8').trim(), '# Designing the project', 'the model was sent the design prompt');
+    assert.equal(sh('git status --porcelain'), '', 'the stray file and the prompt are gone');
+    assert.ok(!fs.existsSync(R + '/stray.md') && !fs.existsSync(R + '/logs/design-prompt.md'));
+  });
+
+  test('harness design refuses a folder with DESIGN.md, or a non-empty folder outside git', async () => {
+    const { R: A } = repo('design-exists');
+    fs.writeFileSync(A + '/DESIGN.md', 'mine');
+    assert.equal(await session('design', A, 'DESIGN.md=new'), 1);
+    assert.equal(fs.readFileSync(A + '/DESIGN.md', 'utf8'), 'mine');
+    const { R: B } = repo('design-nonempty');
+    fs.writeFileSync(B + '/notes.txt', 'idea');
+    assert.equal(await session('design', B, 'DESIGN.md=new'), 1);
+    assert.ok(!fs.existsSync(B + '/.git') && !fs.existsSync(B + '/DESIGN.md'));
+  });
+
+  test('harness design drops an invalid project.json and keeps DESIGN.md; nothing without DESIGN.md', async () => {
+    const { R, sh, commit } = repo('design-invalid');
+    fs.writeFileSync(R + '/README.md', 'r'); sh('git init -q -b main'); commit('init');
+    assert.equal(await session('design', R, 'DESIGN.md=d;project.json={"fps":30}'), 0);
+    assert.equal(sh('git show --name-only --format= HEAD').trim(), 'DESIGN.md');
+    assert.ok(!fs.existsSync(R + '/project.json'));
+    assert.equal(sh('git status --porcelain'), '');
+    const { R: E, sh: shE } = repo('design-nothing');
+    assert.equal(await session('design', E, 'project.json={"frameRate":30}'), 0);
+    assert.equal(shE('git log --format=%s').trim(), 'Harness: agent guide');
+    assert.equal(shE('git status --porcelain'), '', 'project.json alone is not kept');
+  });
+
+  test('harness discuss keeps only discussion.md', async () => {
+    const { R, sh, commit } = repo('discuss-session');
+    fs.writeFileSync(R + '/DESIGN.md', 'd'); sh('git init -q -b main'); commit('init');
+    assert.equal(await session('discuss', R, 'discussion.md=@prompt;DESIGN.md=changed'), 0);
+    assert.equal(sh('git log -1 --format=%s').trim(), 'Discussion of the design');
+    assert.equal(fs.readFileSync(R + '/discussion.md', 'utf8').trim(), '# Discussion of the design');
+    assert.equal(fs.readFileSync(R + '/DESIGN.md', 'utf8'), 'd');
+    assert.equal(sh('git status --porcelain'), '');
+  });
+}
