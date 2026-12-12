@@ -287,10 +287,12 @@ vibe$ git push -u origin main
 
 In an empty folder `harness design` initializes git (it also works in a clean
 repository without `DESIGN.md`). opencode starts as for `harness discuss`
-below. The model reads the agent guide, so it knows what the harness can
-build, and asks what you'd like to make. Give it a rough idea: it proposes a
-complete design, marks which parts are its own suggestions, and works
-through the open points with you one question at a time. When you're happy,
+below. The model is told what the harness can build (one three.js page, no
+network, the frame-rate and startup targets) but gets no agent guide: it
+decides what the project is, and leaves how to build and check it to the
+planning session. It asks what you'd like to make. Give it a rough idea: it
+replies with a short draft, marks which parts are its own suggestions, and
+works through the open points with you one question at a time. When you're happy,
 ask it to write `DESIGN.md`, then quit opencode. Only `DESIGN.md` is kept and
 committed. So is `project.json`, if you agreed on a frame rate, startup
 limit or budget other than the defaults. Read the design and change anything

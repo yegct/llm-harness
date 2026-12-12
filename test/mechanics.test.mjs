@@ -92,6 +92,7 @@ test('the inbox created by harness discuss is ignored locally and survives the g
   fs.writeFileSync(fake, `#!/bin/sh
 prompt=$(ls logs/*-prompt.md)
 echo "$*" > "$FAKE_ARGS"
+if [ -e AGENTS.md ]; then echo 'saw AGENTS.md' >> "$FAKE_ARGS"; fi
 IFS=';'
 for w in $FAKE_WRITES; do
   f=\${w%%=*}; c=\${w#*=}
@@ -114,10 +115,10 @@ done
     const { R, sh } = repo('design-empty');
     assert.equal(await session('design', R, 'DESIGN.md=@prompt;project.json={"frameRate":30};stray.md=x'), 0);
     assert.equal(sh('git rev-parse --abbrev-ref HEAD').trim(), 'main');
-    assert.equal(sh('git log --format=%s').trim(), 'Design\nHarness: agent guide');
+    assert.equal(sh('git log --format=%s').trim(), 'Design\nHarness: new project');
     assert.match(sh('git log -1 --format=%b'), /Model: x\/y/);
     assert.equal(sh('git show --name-only --format= HEAD').trim(), 'DESIGN.md\nproject.json');
-    assert.equal(fs.readFileSync(R + '/DESIGN.md', 'utf8').trim(), '# Designing the project', 'the model was sent the design prompt');
+    assert.equal(fs.readFileSync(R + '/DESIGN.md', 'utf8').trim(), '# Writing the design', 'the model was sent the design prompt');
     assert.equal(sh('git status --porcelain'), '', 'the stray file and the prompt are gone');
     assert.ok(!fs.existsSync(R + '/stray.md') && !fs.existsSync(R + '/logs/design-prompt.md'));
   });
@@ -142,15 +143,25 @@ done
     assert.equal(sh('git status --porcelain'), '');
     const { R: E, sh: shE } = repo('design-nothing');
     assert.equal(await session('design', E, 'project.json={"frameRate":30}'), 0);
-    assert.equal(shE('git log --format=%s').trim(), 'Harness: agent guide');
+    assert.equal(shE('git log --format=%s').trim(), 'Harness: new project');
     assert.equal(shE('git status --porcelain'), '', 'project.json alone is not kept');
   });
 
   test('opencode starts without a first message; --think-model wins over --model', async () => {
     const { R, sh } = repo('design-model');
     assert.equal(await session('design', R, 'DESIGN.md=d', ['--think-model', 'x/think']), 0);
-    assert.equal(fs.readFileSync(join(T, 'fake-args'), 'utf8').trim(), '--standalone', 'no --prompt: the owner switches model before sending anything');
+    assert.equal(fs.readFileSync(join(T, 'fake-args'), 'utf8').trim(), '--standalone', 'no --prompt: the owner switches model before sending anything; no agent guide');
     assert.match(sh('git log -1 --format=%b'), /^Model: x\/think$/m);
+  });
+
+  test('harness design hides an existing AGENTS.md from the session and puts it back', async () => {
+    const { R, sh, commit } = repo('design-agents');
+    fs.writeFileSync(R + '/AGENTS.md', 'old guide'); sh('git init -q -b main'); commit('init');
+    assert.equal(await session('design', R, 'DESIGN.md=d'), 0);
+    assert.equal(fs.readFileSync(join(T, 'fake-args'), 'utf8').trim(), '--standalone', 'the session did not see AGENTS.md');
+    assert.equal(fs.readFileSync(R + '/AGENTS.md', 'utf8'), 'old guide');
+    assert.equal(sh('git show --name-only --format= HEAD').trim(), 'DESIGN.md');
+    assert.equal(sh('git status --porcelain'), '');
   });
 
   test('harness discuss keeps only discussion.md', async () => {

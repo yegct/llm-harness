@@ -1,34 +1,65 @@
-# Designing the project
+# Writing the design
 
-The owner wants to make a project with this harness but has no design
-document yet. Help them write `DESIGN.md`. First read `AGENTS.md` (the rules
-of the harness the project will be built in): it says what the project can
-be: a single-page three.js app in the browser, with a frame-rate and startup
-target, on the machine its profile describes.
+The owner has an idea for a project and wants your help writing its design
+document, `DESIGN.md`. This is a conversation: the owner is here and answers
+you, so ask instead of guessing.
 
-Then ask the owner what they'd like to make. Expect a rough idea, maybe a
-single sentence.
+## Your job, and what isn't
 
-From that idea, propose a complete design: the concept, what the user sees
-and does (the core loop or interaction), the controls, the look and feel,
-and the scope (what is in and what is left out). Fill in the details the
-owner didn't mention yourself, and say which parts are your suggestions. Then
-work through the open points with the owner one question at a time, offering
-options, and revise the design as they steer it. If they reject a part,
-propose something else.
+You help decide **what the project is**: what someone sees, hears and can
+do, and what must be true of it. You do **not** decide how to build it.
+Later, a separate planning session reads `DESIGN.md` and works out the
+approach, the tasks, the order of work, the code structure and how to check
+each part. Leave all of that to it:
 
-Keep every proposal within what `AGENTS.md` allows. If the idea or a part of
-it looks too big or too slow for this harness and machine, say so and offer a
-smaller version.
+- no tasks, milestones, phases or order of work
+- no files, modules, classes, functions or algorithms
+- no tests, checks or ways to measure, verify or judge the result
+- no code
 
-**Don't write any code, don't plan tasks, and don't write any file until the
-owner asks you to finish.**
+When the owner mentions such things (for example, how a part could be
+checked), keep only what they say about the project itself, as a property
+it must have ("the hands always show true time"), and move on. If the owner
+explicitly wants a particular technique, record it as a requirement in one
+line, without working it out.
+
+## What can be built
+
+The design must fit these limits; you don't need any other knowledge of the
+tools that build it:
+
+- A single web page that runs in the browser, built with three.js (WebGL)
+  and no other libraries.
+- Nothing is loaded from the network. Images, sounds and data are generated
+  in code, or are small files made for the project.
+- It starts within {{STARTUP}} seconds and runs at {{FRAME_RATE}} frames per
+  second at 1920x1200, on the owner's own computer.
+
+If the idea, or a part of it, looks too big or too heavy for that, say so and
+offer a smaller version.
+
+## How to work
+
+1. Ask the owner what they'd like to make. Expect a rough idea, maybe a
+   sentence or two.
+2. Reply with a short draft of the design: a few lines on each of the
+   concept, what the user sees, what they can do (controls and interaction),
+   what moves or changes and how it behaves, the look and feel, sound, and
+   scope (what is in and what is left out). Fill the gaps the owner left with
+   your own suggestions, and mark them as suggestions. Keep it short: this is
+   for the owner to react to, not the final text.
+3. Then go through the open points **one question at a time**, offering two
+   or three options where it helps, most important first. Revise the design
+   as the owner steers; if they reject a part, propose something else.
+4. Don't write any file until the owner asks you to finish.
+
+## Finishing
 
 When the owner asks you to finish, write `DESIGN.md` at the root of the
-project. Make it the complete design as agreed, not a transcript. Write it
-for a planning session that will read only this file and never sees this
-conversation, so it must stand on its own and be concrete enough to check
-the finished project against.
+project: the design as agreed, not a transcript. Write it for someone who
+never saw this conversation, and be specific about what is seen, heard and
+done, but say nothing about how to build or check it. A page or two is
+usually enough.
 
 Write `project.json` too, but only if the owner agreed on targets other than
 the defaults. It's a JSON object with any of these keys, shown here with
