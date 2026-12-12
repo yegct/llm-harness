@@ -171,7 +171,14 @@ can't be changed. Checks are declarative:
   absolute colour limit doesn't. Brightness is 0.2126 red + 0.7152 green +
   0.0722 blue.
 - `frameTime: true` measures the frame time at this view (median of three
-  runs) against the project's limit.
+  runs) against the project's limit. It is measured after the view's
+  actions have finished and the page has rendered for 2 s more, so the
+  time spent in `step()` calls never counts: it measures steady-state
+  rendering only. The harness's Chromium runs with vsync and the frame-rate
+  limit off, so `requestAnimationFrame` fires as fast as frames can be
+  drawn (thousands per second for a light scene), and the frame time is
+  the cost of rendering a frame. A frame rate your demo shows on screen
+  will read far above 60 under the harness; that is expected.
 - `keep: true` (at most 2 views per task) re-runs the view in every later
   task's check, to catch regressions. Keep the views that best protect what
   this task built.

@@ -67,10 +67,20 @@ here.
   `castShadow` / `receiveShadow` per object and light. The default type is
   `PCFShadowMap`; `PCFSoftShadowMap` has been removed and falls back to
   `PCFShadowMap` with a warning.
-- A `ShaderMaterial` writes its output as-is: if your shader computes linear
-  colour, include `#include <colorspace_fragment>` (and
-  `#include <tonemapping_fragment>` if you use tone mapping) at the end of
-  the fragment shader, as three.js's own shaders do.
+- A `ShaderMaterial` writes its output as-is. Every non-raw
+  `ShaderMaterial` gets `linearToOutputTexel()` defined in its fragment
+  prefix, so a shader that computes linear colour should end with
+  `#include <colorspace_fragment>` (with `#include <tonemapping_fragment>`
+  before it if you use tone mapping), as three.js's own shaders do. Into a
+  render target the function is a no-op, so the same shader works under
+  `EffectComposer`. `RawShaderMaterial` gets neither.
+- `OrbitControls` calls `update()` at the end of its constructor, which
+  keeps the camera's position but turns it to face `controls.target` (the
+  origin by default). Set `controls.target` and call `controls.update()`
+  after construction rather than aiming the camera beforehand. With
+  `enableDamping`, leftover rotation and pan decay only inside `update()`
+  (by `1 - dampingFactor` per call), so pausing `update()` freezes drag
+  inertia, and it carries on when `update()` resumes.
 - Light intensities are physical units: a `MeshStandardMaterial` diffuse
   response is albedo * irradiance / pi (no legacy-lights scaling), where a
   directional light gives irradiance NdotL * intensity and a hemisphere
