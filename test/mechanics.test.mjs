@@ -91,6 +91,7 @@ test('the inbox created by harness discuss is ignored locally and survives the g
   const fake = join(T, 'fake-opencode');
   fs.writeFileSync(fake, `#!/bin/sh
 prompt=$(ls logs/*-prompt.md)
+echo "$*" > "$FAKE_ARGS"
 IFS=';'
 for w in $FAKE_WRITES; do
   f=\${w%%=*}; c=\${w#*=}
@@ -99,7 +100,7 @@ done
 `, { mode: 0o755 });
   const session = async (name, dir, writes, extra = []) => {
     const { designCommand, discussCommand } = await import('../lib/discuss.mjs');
-    const env = { OPENCODE: fake, FAKE_WRITES: writes, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' };
+    const env = { OPENCODE: fake, FAKE_WRITES: writes, FAKE_ARGS: join(T, 'fake-args'), GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' };
     const saved = Object.fromEntries(Object.keys(env).map((k) => [k, process.env[k]]));
     const cwd = process.cwd(), log = console.log;
     Object.assign(process.env, env); process.chdir(dir); console.log = () => {};
@@ -143,6 +144,13 @@ done
     assert.equal(await session('design', E, 'project.json={"frameRate":30}'), 0);
     assert.equal(shE('git log --format=%s').trim(), 'Harness: agent guide');
     assert.equal(shE('git status --porcelain'), '', 'project.json alone is not kept');
+  });
+
+  test('opencode starts without a first message; --think-model wins over --model', async () => {
+    const { R, sh } = repo('design-model');
+    assert.equal(await session('design', R, 'DESIGN.md=d', ['--think-model', 'x/think']), 0);
+    assert.equal(fs.readFileSync(join(T, 'fake-args'), 'utf8').trim(), '--standalone', 'no --prompt: the owner switches model before sending anything');
+    assert.match(sh('git log -1 --format=%b'), /^Model: x\/think$/m);
   });
 
   test('harness discuss keeps only discussion.md', async () => {

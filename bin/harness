@@ -37,9 +37,11 @@ For the person running a project (from the project's root folder):
                         the recorded ones
   watch                 follow a run from another terminal: status, session
                         log, runner log and live statistics
-  design                write DESIGN.md with the model, starting from your
+  design [--model M]    write DESIGN.md with the model, starting from your
                         idea (in an empty folder or a repository without it)
-  discuss               discuss DESIGN.md with the model before the run
+  discuss [--model M]   discuss DESIGN.md with the model before the run
+                        (both also take --think-model M, which wins; you
+                        switch to the model in opencode's picker yourself)
   preflight --model M   check the model server, opencode, image input and
                         the GPU
 

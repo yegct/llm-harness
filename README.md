@@ -280,7 +280,7 @@ Have no design document yet? Start from an idea instead:
 
 ```bash
 vibe$ mkdir ~/projects/andes-condor && cd ~/projects/andes-condor
-vibe$ harness design
+vibe$ harness design --think-model aillm/qwen3.8-27b-coder
 vibe$ git remote add origin vibe-git:git/llm-projects/andes-condor.git
 vibe$ git push -u origin main
 ```
@@ -299,14 +299,19 @@ you like before the run.
 ### Optional: discuss the design first
 
 ```bash
-vibe$ harness discuss
+vibe$ harness discuss --think-model aillm/qwen3.8-27b-coder
 ```
 
-opencode starts interactively in the project and sends the model its
-instructions as the first message. Interactive opencode uses the `model` in
-`vibe`'s opencode configuration (Qwen3.8-27B); to discuss with another
-model, switch in opencode's model picker first. The model reads `DESIGN.md`
-and asks you about anything unclear, one question at a time. It writes no
+Name the model with `--model` or `--think-model` (`--think-model` wins if
+both are given, so you can pass the same options as to `harness run`).
+Interactive opencode has no option for the model, so the harness shows you
+which model to choose and a line to send, copies that line to the clipboard
+(with `wl-copy`, `xclip` or `xsel`), and waits for Enter. opencode then
+starts in the project without sending anything: switch to the model in its
+model picker, then paste and send the line, which points the model to its
+instructions. Without `--model` or `--think-model`, check the picker anyway: it may not
+show the `model` in `vibe`'s opencode configuration. The model reads
+`DESIGN.md` and asks you about anything unclear, one question at a time. It writes no
 code. When you're done, ask it to write `discussion.md`, then quit
 opencode: only `discussion.md` is kept and committed to `main`, and the
 planning session reads it.
