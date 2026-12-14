@@ -29,7 +29,23 @@ here.
   `R8`, `R32F`, `RGBA16F` and `RGBA32F` textures sample correctly with
   nearest and linear filtering, and a `HalfFloatType` render target can be
   rendered into and sampled. `EffectComposer`'s half-float targets and
-  transmission are fine.
+  transmission are fine. A multisampled half-float target
+  (`samples: 4`, `HalfFloatType`) renders and resolves correctly: edges get
+  intermediate coverage values, and values above 1 survive.
+- **Writes into a half-float target truncate towards zero; they do not
+  round.** An increment smaller than one whole half-float step of the stored
+  value is lost every time, and larger ones are cut down. The step is
+  2^-14 (about 6e-5) for values from 0.0625 to 0.125, and 2^-10 (about
+  1e-3) from 1 to 2. Measured: a value of 0.1, ping-ponged 1000 times with
+  +2e-5 or +5e-5 per pass, stays at 0.09998; with +1e-4 per pass it stops
+  at 0.125 instead of reaching 0.2. A simulation that accumulates small
+  steps then freezes as if the shader were dead. Use `FloatType` for such
+  state; with it the same runs reach 0.12, 0.15 and 0.2.
+- Vertex texture fetch works (32 vertex texture units): `THREE.Points`
+  positioned by sampling a float state texture in the vertex shader render
+  correctly, and additive blending adds up as expected. 1200 additive point
+  sprites cost nothing measurable at 8 px and under 0.2 ms a frame at
+  64 px (1920x1200).
 - A single-channel texture (`RedFormat`) holds its value in `.r` only:
   `.g` and `.b` read 0 and `.a` reads 1. A shader that reads another
   channel sees zero; that is WebGL, not a driver fault. A `DataTexture`
