@@ -730,6 +730,30 @@ the report shows each segment's figures separately, so the original run
 stays comparable with other runs. A change to the design itself (new
 functionality) is a different matter, not supported yet.
 
+To undo a reopening that went wrong (the wrong notes, a stopped
+session) and reopen again, put the branch back at its last finish. Moving
+the notes from `feedback/` back to `inbox/` by hand isn't enough. The
+reopening committed them together with a `reopened` event, so the run no
+longer counts as finished and `--reopen` refuses. On the next start, the
+harness also saves your uncommitted moves to `scratch/interrupted/` and
+discards them.
+
+```bash
+vibe$ git log --oneline --decorate -15    # find the last <branch>/final or final-N tag
+vibe$ git reset --hard qwen3.8-27b-coder/run-3/final
+vibe$ git push --force origin qwen3.8-27b-coder/run-3
+vibe$ ls inbox/                           # put the notes here (git reset leaves inbox/ alone)
+vibe$ harness resume --reopen
+```
+
+Above the tag there should be only the reopening's own commits ("Notes
+from the owner: …", "Harness: reopen the run (segment N)" and what came
+after). The force push is needed because the NAS has those commits; the
+harness doesn't force-push them away itself, so without it each push in
+the new segment fails. Wait 30 seconds after the last change to a note
+before reopening: the harness doesn't take a note changed more recently
+than that.
+
 ---
 
 ## The harness itself
