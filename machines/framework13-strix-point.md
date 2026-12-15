@@ -102,6 +102,28 @@ here.
   directional light gives irradiance NdotL * intensity and a hemisphere
   light its sky/ground mix. Moderate intensities (hemisphere ~1.0 plus
   directional ~1.5) render bright grey, not clipped white.
+- **Without an environment map, metals get nothing from hemisphere or
+  ambient light.** Those lights add only to the diffuse part, which is
+  albedo * (1 - metalness), and a metal's colour lives in its specular
+  part, which only direct lights and `scene.environment` (or `envMap`)
+  feed. A metalness 1 sphere lit only by a hemisphere and an ambient light
+  renders pure black. With a directional light as well it shows only that
+  light's highlight. Measured, brass `0xc9a43a`, roughness 0.35,
+  hemisphere 1.0 + directional 1.5, no environment: the sphere's mean
+  colour is 130/106/38 at metalness 0, 94/76/24 at 0.6 and 43/34/9 at 1.
+  In a scene lit only by lights, use a partial metalness (about 0.6 keeps
+  some diffuse colour) or give the scene an environment. With
+  `RoomEnvironment` through `PMREMGenerator`, the metalness 1 sphere's mean
+  is 185/157/68.
+- **`LatheGeometry` faces the side to the right of the profile's
+  direction**, taking x as the radius and y as up. Its normal for each
+  segment is (dy, -dx), and the triangles wind the same way. Give the
+  points bottom to top up an outer wall, inwards across a top and outwards
+  across a bottom. In reverse order every normal and front face points
+  inwards: with `FrontSide` the near wall is culled and you see the lit
+  inside of the far wall. The silhouette barely changes, so the mistake is
+  easy to miss. `DoubleSide` hides it: the reversed profile then renders
+  exactly like the right one.
 
 ## Performance notes
 

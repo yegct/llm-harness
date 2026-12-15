@@ -178,7 +178,12 @@ can't be changed. Checks are declarative:
   limit off, so `requestAnimationFrame` fires as fast as frames can be
   drawn (thousands per second for a light scene), and the frame time is
   the cost of rendering a frame. A frame rate your demo shows on screen
-  will read far above 60 under the harness; that is expected.
+  will read far above 60 under the harness; that is expected. The
+  harness's Chromium also lets audio play without a click, so an
+  `AudioContext` created at page load runs under the harness but stays
+  suspended in a real browser until the user clicks. Create or resume it
+  in a click or key handler; `click` and `press` actions count as real
+  user input.
 - `keep: true` (at most 2 views per task) re-runs the view in every later
   task's check, to catch regressions. Keep the views that best protect what
   this task built.
