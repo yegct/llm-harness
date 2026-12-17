@@ -27,7 +27,7 @@ function usage(code) {
 For the person running a project (from the project's root folder):
   run --model M --think-model M [options]
                         run the project: --model implements, --think-model
-                        does every other session (see README.md). Options:
+                        does every other session (see INSTRUCTIONS.md). Options:
                         --machine NAME, --pause-after-planning,
                         --budget-hours N, --branch NAME, --new,
                         --skip-preflight
