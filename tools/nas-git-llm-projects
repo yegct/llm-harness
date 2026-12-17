@@ -6,7 +6,7 @@
 # doesn't exist yet creates it (git init --bare) first. Everything else,
 # including a shell, is refused.
 #
-# Install on the NAS (see README.md, "One-time setup"): copy to ~/bin/,
+# Install on the NAS (see INSTRUCTIONS.md, "One-time setup"): copy to ~/bin/,
 # chmod 755, and put it in front of the vibe key in ~/.ssh/authorized_keys:
 #   command="/volume1/homes/<you>/bin/nas-git-llm-projects",no-port-forwarding,no-X11-forwarding,no-agent-forwarding,no-pty ssh-ed25519 AAAA... vibe@laptop
 #
