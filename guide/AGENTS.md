@@ -107,7 +107,48 @@ example to place the camera for a check); define them and document them in
 The generic checks, which apply to every task: the demo starts within
 {{STARTUP}} s, its default view (no parameters other than `harness=1`) is not
 blank, the median frame time is at most {{FRAME_MS}} ms at 1920x1200, there
-are no console errors, and the page loads nothing from the network.
+are no console errors, and the page loads nothing from the network.{{#MOBILE}}
+Before the final review, the harness also opens the default view on a phone
+and a tablet (see "Phones and tablets").
+
+## Phones and tablets
+
+The demo must also work on phones and tablets (iPhone, iPad, Android), held
+either way up, with touch instead of a keyboard and mouse. The frame-rate
+target is for the laptop only: don't make the laptop version plainer to
+suit a phone.
+
+- **Touch**: handle pointer input with Pointer Events (`pointerdown`,
+  `pointermove`, `pointerup`), which come from mouse, touch and pen alike,
+  not mouse events. three.js's `OrbitControls` already handles touch.
+  Controls that only exist on the keyboard need on-screen controls
+  (buttons, a joystick) on touch screens; show them only there
+  (`matchMedia('(pointer: coarse)')`, or after the first touch). A touch
+  screen may get a smaller set of controls: shortcuts and extras can be
+  left out, but the main things the design lets you do must work by touch.
+- **No browser gestures on the canvas**: `touch-action: none` in its CSS,
+  or a drag scrolls the page and a pinch or double tap zooms it.
+- **Resizing and turning**: size the renderer and camera from
+  `innerWidth` and `innerHeight` and follow `resize` events (turning the
+  device sends one). Keep the main subject in view on a tall, narrow
+  portrait screen: a camera framed for a wide screen crops it at the sides
+  (widen the field of view or pull back when the screen is taller than
+  wide). Text and buttons on screen must fit too.
+- **Pixel ratio**: `renderer.setPixelRatio(Math.min(devicePixelRatio, 2))`.
+  Phones report 3, and 9 times the pixels is far too slow for them.
+- **Sound** must also start from a tap (`pointerdown` or `touchend`), not
+  only from a click or key: Safari keeps audio silent until then.
+- **The page**: a custom `src/index.html` keeps
+  `<meta name="viewport" content="width=device-width, initial-scale=1">`,
+  and nothing may stick out past the window (the page must not scroll).
+
+**The phone pass.** Before the final review, the harness opens the default
+view on a phone held upright and a tablet held sideways, in WebKit
+(Safari's engine) with touch, turns each, then taps, swipes and pinches on
+the phone, and checks what it can: the layout, the pixel ratio,
+`touch-action`, console errors. Its screenshots go to the final review. A
+task that builds touch input or the layout on a phone checks it itself in
+a view with a `"device"` (below).{{/MOBILE}}
 
 ## Checks: tasks/<id>/checks.json
 
@@ -137,13 +178,24 @@ can't be changed. Checks are declarative:
 
 - **Views**: 1 to 8. `name`: lower-case letters, digits, hyphens. `query`:
   URL parameters (yours). Views are 1280x720, or 1920x1200 with
-  `frameTime`.
+  `frameTime`.{{#MOBILE}} With `"device"`: `"phone-portrait"` (393x852),
+  `"phone-landscape"` (852x393), `"tablet-portrait"` (820x1180) or
+  `"tablet-landscape"` (1180x820), in CSS pixels, the view runs in WebKit
+  as that device, with touch and its pixel ratio (3 for the phone, 2 for
+  the tablet); screenshots are at the CSS size. No `frameTime` there.{{/MOBILE}}
 - **Actions**, in order, one key each: `{"step": seconds}` (simulated time),
   `{"down": "KeyW"}` / `{"up": "KeyW"}` (hold and release a key; held keys
   stay down across later steps), `{"press": "Space"}`, `{"js": "code"}`,
   `{"move": [x, y]}`, `{"click": [x, y]}`, `{"drag": [[x0, y0], [x1, y1]]}`,
   `{"wait": ms}` (real time, only for loading). Key names are
-  KeyboardEvent codes: `KeyA`, `Digit1`, `Space`, `ArrowLeft`, `ShiftLeft`.
+  KeyboardEvent codes: `KeyA`, `Digit1`, `Space`, `ArrowLeft`, `ShiftLeft`.{{#MOBILE}}
+  In views with a `"device"` only: `{"tap": [x, y]}` (one finger),
+  `{"swipe": [[x0, y0], [x1, y1]]}` (one finger sliding, over ten frames),
+  `{"pinch": {"at": [x, y], "scale": 2}}` (two fingers spreading, with a
+  scale above 1, or closing, below 1), `{"rotate": true}` (turn the device:
+  width and height swap, and the page gets a `resize` event). Touches
+  arrive as pointer events with `pointerType` `"touch"` and as touch
+  events.{{/MOBILE}}
 - **Probes**: a JavaScript expression evaluated in the page after the
   actions, with `min` and/or `max` (numbers), `"truthy": true`, or
   `"equals": <JSON value>`. Probes (and `rgbJs`) only read: they must not

@@ -34,6 +34,11 @@ tools that build it:
   in code, or are small files made for the project.
 - It starts within {{STARTUP}} seconds and runs at {{FRAME_RATE}} frames per
   second at 1920x1200, on the owner's own computer.
+- It also works on phones and tablets, held either way up, with touch
+  instead of a keyboard and mouse. A touch screen may get a smaller set of
+  controls; the frame-rate target is for the computer only. If touch makes
+  no sense for the idea and the owner agrees, phones and tablets can be
+  left out.
 
 If the idea, or a part of it, looks too big or too heavy for that, say so and
 offer a smaller version.
@@ -43,7 +48,8 @@ offer a smaller version.
 1. Ask the owner what they'd like to make. Expect a rough idea, maybe a
    sentence or two.
 2. Reply with a short draft of the design: a few lines on each of the
-   concept, what the user sees, what they can do (controls and interaction),
+   concept, what the user sees, what they can do (controls and interaction,
+   on a computer and on a touch screen),
    what moves or changes and how it behaves, the look and feel, sound, and
    scope (what is in and what is left out). Fill the gaps the owner left with
    your own suggestions, and mark them as suggestions. Keep it short: this is
@@ -58,14 +64,16 @@ offer a smaller version.
 When the owner asks you to finish, write `DESIGN.md` at the root of the
 project: the design as agreed, not a transcript. Write it for someone who
 never saw this conversation, and be specific about what is seen, heard and
-done, but say nothing about how to build or check it. A page or two is
+done (by touch as well, unless phones and tablets are left out), but say
+nothing about how to build or check it. A page or two is
 usually enough.
 
 Write `project.json` too, but only if the owner agreed on targets other than
-the defaults. It's a JSON object with any of these keys, shown here with
+the defaults, or to leave out phones and tablets. It's a JSON object with any of these keys, shown here with
 their defaults: {{DEFAULTS}}. `frameRate` is in frames per second,
-`startupSeconds` is the startup limit, and `budgetHours` is the budget in
-hours of model time (`null` means none). Leave out keys that keep their
+`startupSeconds` is the startup limit, `budgetHours` is the budget in
+hours of model time (`null` means none), and `mobile` is whether it also
+works on phones and tablets. Leave out keys that keep their
 default.
 
 Change no other file.

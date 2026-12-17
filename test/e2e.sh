@@ -50,6 +50,7 @@ expect "machine lesson, whole, in run/lessons-to-add.md and the report" "grep -q
 expect "CDN copy built, smoke-checked (or no network) and reported" "grep -qP '\tcdn-build\tstatus=(verified|unverified);' run/state.tsv && grep -q 'type=\"importmap\"' build/cdn/index.html && grep -q 'build/cdn/index.html' run/report.md"
 expect "t004 retired t001-spun and was accepted" "grep -qP 't004\tretired\tview=t001-spun' run/state.tsv && grep -qP 't004\taccepted' run/state.tsv"
 expect "verdict saw the retirement" "grep -q 'retired earlier checks' archive/model-run-1/logs/t004/verdict-1-prompt.md"
+expect "phone pass before the final review, and in the report" "grep -qP '\tmobile-check\tok=' run/state.tsv && grep -q -- '- Phones and tablets: ' run/report.md"
 expect "report: total task times and harness version" "grep -q 'Actual, all sessions' run/report.md && grep -q 'actual in all sessions' run/report.md && grep -q -- '- Harness: .* (from the start)' run/report.md"
 expect "replanning sees total task times" "grep -q 'Actual, all sessions' archive/model-run-1/logs/t002/replan-prompt.md"
 expect "run's logs and scratch archived at the end, compressed" "echo \"\$packed\" | grep -qx model-run-1.tar.xz && ! echo \"\$packed\" | grep -qx model-run-1 && [ -d archive/model-run-1/logs/t001 ] && [ -d archive/model-run-1/scratch ] && [ ! -e logs ] && [ ! -e scratch ] && grep -q 'Archiving logs/' archive/model-run-1/logs/runner.log"

@@ -13,7 +13,13 @@ Write two files, and change nothing else:
      fit together, how the test contract is met);
    - the URL parameters you will use for checks (for example to place the
      camera) and what you will expose on `window.__demo`;
-   - important technical choices and their reasons;
+   - important technical choices and their reasons;{{#MOBILE}}
+   - **phones and tablets** (the demo must work on them too; see "Phones
+     and tablets" in `AGENTS.md`): which controls touch gets and how they
+     appear, and how the view and anything on screen adapt to a tall
+     portrait screen and to the device being turned. Build touch and the
+     phone layout into the tasks that build each control and each part of
+     the screen, not into a task of its own at the end;{{/MOBILE}}
    - **your definition of "done"** for the whole project: what the finished
      demo shows and does, in terms someone could check against `DESIGN.md`.
 2. **`worklist.md`**: every task needed to get there, in order, in the
@@ -28,7 +34,8 @@ Write two files, and change nothing else:
    **Don't plan tasks for what the harness does by itself:** it re-runs
    every task's kept views as regression checks on every later task, runs
    a final review of the whole build against `DESIGN.md` and your
-   definition of done when the worklist is empty (which may add tasks),
+   definition of done when the worklist is empty (which may add tasks{{#MOBILE}};
+   the harness checks the demo on a phone and a tablet for it first{{/MOBILE}}),
    then has the model choose and shoot showcase views, and makes the final
    single-file build. So no "final integration", "regression pass",
    "final check", "screenshots" or "build" tasks.

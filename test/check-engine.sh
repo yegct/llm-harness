@@ -3,7 +3,8 @@
 #
 # Builds a throwaway project from fixtures/hello in a temporary directory and
 # runs: no task, draft, full pass with banking, partial, tampered lock,
-# crash, build error, network access, invalid draft, regression views.
+# crash, build error, network access, invalid draft, regression views,
+# phone and tablet views with touch, and the phone pass (in WebKit).
 #
 #   test/check-engine.sh            (on a machine with a GPU profile)
 #   HARNESS_MACHINE_FILE=... HARNESS_CHROME_PATH=... HARNESS_ALLOW_SOFTWARE=1 test/check-engine.sh
@@ -132,6 +133,51 @@ measures() { node -e "const r=require('./$1/result.json');const v=r.views;consol
 [ "$(measures scratch/serial)" = "$(measures scratch/parallel)" ] && ok "parallel and serial checks measure the same" || bad "parallel and serial checks measure the same"
 a1=$($H check 2>&1 | grep '(regression)' | sed 's/:.*//' | sort | tr '\n' ' '); a2=$($H check 2>&1 | grep '(regression)' | sed 's/:.*//' | sort | tr '\n' ' ')
 [ "$a1" != "$a2" ] && ok "the sample rotates between checks" || bad "the sample rotates between checks"
+
+# Phones and tablets: views with a device run in WebKit with touch actions.
+cat > tasks/t009/touch.json <<'EOF'
+{ "views": [
+  { "name": "tap", "device": "phone-portrait", "actions": [ {"tap": [0.5, 0.5]} ],
+    "probes": [ {"label": "a touch went down", "js": "window.__demo.touches", "min": 1} ],
+    "regions": [ {"label": "cube in the middle", "x0": 0.3, "y0": 0.4, "x1": 0.7, "y1": 0.6, "differsFrom": {"x0": 0, "y0": 0, "x1": 1, "y1": 0.1, "by": 40}} ] },
+  { "name": "swipe", "device": "phone-portrait", "actions": [ {"swipe": [[0.2, 0.5], [0.8, 0.5]]} ],
+    "probes": [ {"label": "camera turned", "js": "Math.abs(window.__demo.cameraAzimuth() - Math.atan2(3, 4))", "min": 0.2} ] },
+  { "name": "pinch", "device": "tablet-landscape", "actions": [ {"pinch": {"at": [0.5, 0.5], "scale": 2}} ],
+    "probes": [ {"label": "camera closer", "js": "window.__demo.cameraDistance()", "max": 5}, {"label": "two touches", "js": "window.__demo.touches", "min": 2} ] },
+  { "name": "turn", "device": "phone-portrait", "actions": [ {"rotate": true} ],
+    "probes": [ {"label": "now landscape", "js": "window.__demo.size()", "equals": [852, 393]} ] },
+  { "name": "desk", "probes": [ {"label": "laptop size", "js": "window.__demo.size()", "equals": [1280, 720]} ] } ] }
+EOF
+out="$($H check --draft tasks/t009/touch.json 2>&1)"
+expect "device views are labelled" 'View "tap" \(phone-portrait, WebKit\)' "$out"
+expect "a tap reaches the demo" 'probe "a touch went down": 1 \(want >= 1\) ok' "$out"
+expect "a device view is measured at its size" 'region "cube in the middle": .* ok' "$out"
+expect "a swipe turns the camera" 'probe "camera turned": [0-9.]+ \(want >= 0.2\) ok' "$out"
+expect "a pinch zooms in with two fingers" 'probe "two touches": 2 \(want >= 2\) ok' "$out"
+expect "a pinch zooms in" 'probe "camera closer": [0-9.]+ \(want <= 5\) ok' "$out"
+expect "turning the phone swaps its size" 'probe "now landscape": \[852,393\]' "$out"
+expect "other views stay on the laptop" 'probe "laptop size": \[1280,720\]' "$out"
+echo '{"views":[{"name":"t","actions":[{"tap":[0.5,0.5]}],"probes":[{"label":"x","js":"1","equals":1}]}]}' > tasks/t009/touch.json
+out="$($H check --draft tasks/t009/touch.json 2>&1)"; expect "touch actions need a device" 'needs the view to set "device"' "$out"
+rm tasks/t009/touch.json
+# The phone pass: on its own, and as part of the final views.
+out="$($H check --mobile 2>&1)"; expect "the phone pass passes on the fixture" 'RESULT: PASS \(phone pass\)' "$out"
+expect "the phone pass lists both devices" 'tablet-landscape \(1180x820, pixel ratio 2\)' "$out"
+out="$($H check --regressions-only --no-bank --out scratch/final 2>&1)"; expect "the final views include the phone pass" 'Phones and tablets \(WebKit, touch; no frame-rate target\): no problems' "$out"
+[ -s scratch/final/shots/mobile-phone-turned.png ] && [ -s scratch/final/shots/mobile-tablet-landscape.png ] && ok "the phone pass's screenshots are with the final views" || bad "the phone pass's screenshots are with the final views ($(ls scratch/final/shots 2>&1 | tr '\n' ' '))"
+echo '{ "mobile": false }' > project.json
+out="$($H check --regressions-only --no-bank --out scratch/final 2>&1)"
+grep -q 'Phones and tablets' <<<"$out" && bad '"mobile": false leaves the phone pass out' || ok '"mobile": false leaves the phone pass out'
+rm project.json
+# What the phone pass catches.
+sed -i 's|Math.min(window.devicePixelRatio, 2)|window.devicePixelRatio|' src/main.js
+out="$($H check --mobile 2>&1)"; expect "phone pass: uncapped pixel ratio" 'FAIL: \[phone-portrait\] the canvas renders 1179x2556 pixels .*pixel ratio 3.00' "$out"; restore
+sed -i "s|^addEventListener('resize'|if (false) addEventListener('resize'|" src/main.js
+out="$($H check --mobile 2>&1)"; expect "phone pass: no resize handling" "FAIL: \[phone-portrait, turned\] the canvas \(393x852 at 0, 0\) doesn't fit the 852x393 screen" "$out"; restore
+echo "renderer.domElement.style.touchAction = 'auto';" >> src/main.js
+out="$($H check --mobile 2>&1)"; expect "phone pass: browser gestures left on" 'FAIL: \[phone-portrait\] the canvas lets the browser use touch gestures itself \(touch-action "auto"' "$out"; restore
+echo "addEventListener('pointermove', (e) => { if (e.pointerType === 'touch') console.error('touch broke'); });" >> src/main.js
+out="$($H check --mobile 2>&1)"; expect "phone pass: errors from touch input" 'FAIL: \[phone-portrait, touch\] touch input .* caused [0-9]+ console error\(s\); first: touch broke' "$out"; restore
 
 rm -f /tmp/harness-test-main.js.$$
 echo "$pass passed, $fail failed"

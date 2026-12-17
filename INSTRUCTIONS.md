@@ -1,7 +1,7 @@
 # llm-harness
 
-A prompt-to-finished-project harness for browser tech demos. You
-write a design document; a local model, through opencode, plans the project,
+A prompt-to-finished-project harness for browser tech demos, which also
+work on phones and tablets. You write a design document; a local model, through opencode, plans the project,
 breaks it into tasks, writes its own checks, implements, judges and replans
 until it decides the project is done. The harness only orchestrates, enforces
 limits and runs checks the model can't change.
@@ -57,18 +57,25 @@ you$ sudo mkdir -p /opt/llm-harness && sudo chown "$USER": /opt/llm-harness
 you$ git clone <your harness repository> /opt/llm-harness     # or unpack a tarball and git init
 you$ cd /opt/llm-harness && export PATH=/opt/node/bin:$PATH
 you$ npm ci
-you$ PLAYWRIGHT_BROWSERS_PATH=/opt/llm-harness/browsers npx playwright install chromium
+you$ PLAYWRIGHT_BROWSERS_PATH=/opt/llm-harness/browsers npx playwright install chromium webkit
+you$ sudo PLAYWRIGHT_BROWSERS_PATH=/opt/llm-harness/browsers npx playwright install-deps webkit
 you$ tools/install-refs.sh               # three.js r187 docs and examples, checked against three.lock
 you$ chmod -R go-w /opt/llm-harness
 you$ sudo ln -sf /opt/llm-harness/bin/harness /usr/local/bin/harness
 you$ sudo git config --system --add safe.directory /opt/llm-harness
 ```
 
-The last line lets other users read the harness's commit (git otherwise
-refuses a repository owned by someone else). Check as `vibe`:
+WebKit (Safari's engine) runs the phone and tablet checks; `install-deps`
+adds the system libraries it needs (Playwright may warn that Linux Mint
+isn't officially supported; it works). If you'd rather not let it choose,
+start WebKit once and install what it says is missing: on the Framework
+laptop that was only `sudo apt-get install libavif16`. The last line lets
+other users read the harness's commit (git otherwise refuses a repository
+owned by someone else). Check as `vibe`:
 `sudo -iu vibe harness version` prints the commit and `three.js r187`, and
 `sudo -iu vibe touch /opt/llm-harness/x` is refused. Then run the check
-engine's tests on the GPU (about three minutes; "14 passed, 0 failed"):
+engine's tests on the GPU (about three and a half minutes; "59 passed, 0
+failed"):
 `sudo -iu vibe /opt/llm-harness/test/check-engine.sh`.
 
 **Updating the harness** later: as yourself, `git pull` (or `git am` a
@@ -257,13 +264,16 @@ A project is a git repository whose `main` branch holds just your design
 document, `DESIGN.md`, at the root, and optionally `project.json`:
 
 ```json
-{ "frameRate": 60, "startupSeconds": 15, "budgetHours": 80 }
+{ "frameRate": 60, "startupSeconds": 15, "budgetHours": 80, "mobile": true }
 ```
 
-All three are optional: the frame-rate target (default 60 fps, so a median
+All four are optional: the frame-rate target (default 60 fps, so a median
 frame time of at most 16.7 ms at 1920x1200), the startup limit (default
-15 s), and a budget in hours of model time (default: none, so the limit is
-twice the model's own initial estimate).
+15 s), a budget in hours of model time (default: none, so the limit is
+twice the model's own initial estimate), and whether the demo must also
+work on phones and tablets (default `true`; see "Phones and tablets"
+below). The frame-rate target is for the laptop only, never for phones and
+tablets.
 
 ```bash
 vibe$ mkdir ~/projects/andes-condor && cd ~/projects/andes-condor
@@ -288,14 +298,16 @@ vibe$ git push -u origin main
 In an empty folder `harness design` initializes git (it also works in a clean
 repository without `DESIGN.md`). opencode starts as for `harness discuss`
 below. The model is told what the harness can build (one three.js page, no
-network, the frame-rate and startup targets) but gets no agent guide: it
+network, the frame-rate and startup targets, and that it also works on
+phones and tablets, with touch) but gets no agent guide: it
 decides what the project is, and leaves how to build and check it to the
 planning session. It asks what you'd like to make. Give it a rough idea: it
 replies with a short draft, marks which parts are its own suggestions, and
 works through the open points with you one question at a time. When you're happy,
 ask it to write `DESIGN.md`, then quit opencode. Only `DESIGN.md` is kept and
 committed. So is `project.json`, if you agreed on a frame rate, startup
-limit or budget other than the defaults. Read the design and change anything
+limit or budget other than the defaults, or to leave out phones and
+tablets. Read the design and change anything
 you like before the run.
 
 ### Optional: discuss the design first
@@ -604,9 +616,56 @@ for you. Failed attempts are kept as patches with the model's attempt log,
 and later attempts are told to use them.
 
 When the worklist is empty, a **final review** compares the build with the
-design; it may add tasks, at most twice. Then the model chooses and shoots
+design; it may add tasks, at most twice. Before each one, the harness runs
+the **phone pass** (see "Phones and tablets"), and the review sees its
+results and screenshots. It sees at most 16 screenshots: the default view,
+the phone pass's four, and the kept views spread across tasks (one per
+task, the most recent tasks first, then a second per task while there is
+room); the check summary it reads covers every view. Then the model chooses and shoots
 its **showcase** views, the runner makes the final build and writes the
 **run report**.
+
+### Phones and tablets
+
+Unless `project.json` says `"mobile": false`, a demo must also work on
+phones and tablets (iPhone, iPad, Android), held either way up, with touch
+instead of a keyboard and mouse. A touch screen may get a smaller set of
+controls (shortcuts and extras can be left out), but the main things the
+design lets you do must work by touch. There's no frame-rate target on
+them.
+
+- The design session asks about touch controls; the planner says in
+  `approach.md` which controls touch gets and how the view adapts to a
+  tall portrait screen; the agent guide (`AGENTS.md`) lists what a demo
+  needs: Pointer Events, on-screen controls only on touch screens,
+  `touch-action: none` on the canvas, sizing from the window and following
+  `resize`, a pixel ratio of at most 2, sound started by a tap, and the
+  viewport meta tag. With `"mobile": false`, none of this is in the prompts
+  or the guide.
+- **Task checks** don't run on phones unless they ask to: a view with a
+  `"device"` (`phone-portrait`, `phone-landscape`, `tablet-portrait`,
+  `tablet-landscape`) runs in WebKit as that device, with the touch actions
+  `tap`, `swipe`, `pinch` and `rotate`. The planner uses them for tasks
+  that build touch input or the phone layout. Nothing else runs twice.
+- **The phone pass**, once before each final review and again in the final
+  build's check, without the model: the default view on a phone held
+  upright (393x852, pixel ratio 3) and a tablet held sideways (1180x820,
+  pixel ratio 2), in WebKit with touch. It checks that the demo starts and
+  shows something without console errors, is laid out at the device's
+  width, its canvas fits the screen and covers most of it, the page doesn't
+  scroll, the canvas renders at a pixel ratio of at most 2 without being
+  stretched, and `touch-action` keeps the browser's own gestures off it.
+  Then it turns each device and checks the layout again, and on the phone
+  double-taps (the page must not zoom), swipes and pinches (no console
+  errors). Its screenshots (`mobile-*.png`) go to the final review, which
+  judges what a check can't: whether the subject is framed on a portrait
+  screen, and whether the touch controls are there. Its results are in
+  `run/state.tsv` (`mobile-check`) and the report.
+- To run it yourself on a project, as `vibe`: `harness check --mobile`
+  (it builds first; screenshots in `scratch/checks/mobile/shots/`).
+- WebKit on Linux is Safari's engine, not iOS Safari: it catches engine
+  differences, not iOS's own behaviour (the address bar, audio rules). Look
+  at the result on your own phone too (see "After a run").
 
 ---
 
@@ -653,7 +712,7 @@ its **showcase** views, the runner makes the final build and writes the
 
 - `run/report.md`: tasks done, split and skipped; actual times against the
   model's estimates; send-backs, check disputes and rethinks; worklist
-  growth; frame time and startup of the final build; time spent in checks
+  growth; frame time and startup of the final build; the phone pass; time spent in checks
   (the sessions' and the runner's, and the runner's longest); preflight speed;
   tokens per phase (and how many reasoning steps hit the per-step output
   limits); the final `LESSONS.md` and the lessons marked `(machine)`; open
@@ -664,7 +723,9 @@ its **showcase** views, the runner makes the final build and writes the
 - `showcase/`: the model's chosen views (`views.json`), their screenshots
   (`shots/`) and what each shows (`notes.md`).
 - `build/index.html`: the finished demo, one self-contained file. Open it in
-  a browser.
+  a browser. To open it on a phone or tablet, serve it over your network,
+  for example `python3 -m http.server -d build` in the project, then
+  `http://<laptop's address>:8000/` on the phone (on the same network).
 - `build/cdn/index.html`: the same demo for sharing, much smaller (a few
   KB of the project's own code instead of over a megabyte): it loads the
   pinned three.js from a CDN (jsDelivr) through an import map, with an
@@ -774,6 +835,7 @@ than that.
 
 ```
 bin/harness            the command (run, design, discuss, preflight; build, check, time)
+                       (check's phone and tablet parts: lib/checks/mobile.mjs, touch.mjs)
 lib/                   build, checks, runner, sessions, worklist, inbox, guard
 prompts/               one prompt per session type
 guide/AGENTS.md        the agent guide copied into every project

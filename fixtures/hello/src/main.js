@@ -8,7 +8,7 @@ const params = new URLSearchParams(location.search);
 const underHarness = params.get('harness') === '1';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(window.devicePixelRatio);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2)); // phones report 3
 renderer.setSize(window.innerWidth, window.innerHeight);
 document.body.appendChild(renderer.domElement);
 
@@ -34,7 +34,12 @@ window.__demo = {
   step(seconds) { advance(seconds); },
   // Fixture-only extras for probes.
   rotation: () => cube.rotation.y,
+  cameraDistance: () => camera.position.length(),
+  cameraAzimuth: () => Math.atan2(camera.position.x, camera.position.z),
+  touches: 0, // touch pointers that went down (taps, swipes, pinches)
+  size: () => [innerWidth, innerHeight],
 };
+addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') window.__demo.touches++; });
 
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight;

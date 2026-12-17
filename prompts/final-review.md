@@ -9,7 +9,8 @@ whether the project is done. This directory contains:
 - `progress.md`: every task with its outcome (done, skipped and why);
 - `questions.md`: open questions to the owner;
 - screenshots of the current build, attached and in `shots/` (the default
-  view and the views the tasks kept as regression checks), described in
+  view,{{#MOBILE}} the phone pass's,{{/MOBILE}} and the views the tasks kept as regression checks:
+  one per task first when there are too many to show all), described in
   `shots.md`.
 
 Compare what the screenshots show with `DESIGN.md` and the definition of
@@ -20,7 +21,19 @@ Then look at the default view as the owner will first see it. Are the
 design's main objects clearly the subject of the picture: a sensible
 size, well lit, not lost in the distance, dark against the light or
 hidden behind text? If not, that is a visible defect.
-
+{{#MOBILE}}
+**Phones and tablets.** The demo must also work on a phone and a tablet
+(the frame-rate target is for the laptop only). The harness opened its
+default view on both, in WebKit (Safari's engine) with touch, and turned
+each: the `mobile-*` screenshots, and the "Phones and tablets" lines and
+any `FAIL` lines about them in the check summary in `shots.md`. A failed
+phone check is a visible defect. So is a screen that doesn't work on the
+small screen: the main subject cut off or tiny in portrait, text or
+buttons cut off or overlapping, or no way to do the main things the design
+lets you do by touch (look for on-screen controls in the phone
+screenshots, and in `approach.md` for how touch works). A smaller set of
+controls on a touch screen is fine.
+{{/MOBILE}}
 Write **`final-review.md`** here. Its first line must be exactly one of:
 
     Result: done

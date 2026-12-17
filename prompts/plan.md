@@ -53,7 +53,11 @@ Write two files, in this order, and change nothing else (except
      feature's own measures fail anyway. Locked checks that no
      implementation can pass cost the task its one dispute;
    - mark at most two views `"keep": true` to protect this task's work in
-     later tasks.
+     later tasks.{{#MOBILE}}
+   - if the task builds touch input, on-screen controls or the layout on a
+     phone, check that in a view with a `"device"` and touch actions (see
+     `AGENTS.md`). Other tasks don't need device views: before the final
+     review, the harness checks the demo on a phone and a tablet by itself.{{/MOBILE}}
 
    **Write a first valid `checks.json` within about 15 minutes**, even if
    rough, and try it with the draft check; then improve it. A session that

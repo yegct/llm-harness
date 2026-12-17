@@ -1,11 +1,11 @@
 # llm-harness
 
-A prompt-to-finished-project harness for browser tech demos. You write a
-design document; a local model plans the project, writes its own checks,
-implements, judges and replans until it decides the project is done. The
-harness only orchestrates, enforces limits and runs checks the model can't
-change. The goal is to let you build tech demos with your own local LLM
-setup.
+A prompt-to-finished-project harness for browser tech demos, which also
+work on phones and tablets. You write a design document; a local model
+plans the project, writes its own checks, implements, judges and replans
+until it decides the project is done. The harness only orchestrates,
+enforces limits and runs checks the model can't change. The goal is to let
+you build tech demos with your own local LLM setup.
 
 The harness itself was written using Claude. The whole project is,
 deliberately, AI slop.
