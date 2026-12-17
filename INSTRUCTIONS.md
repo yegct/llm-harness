@@ -1,6 +1,6 @@
 # llm-harness
 
-A generic prompt-to-finished-project harness for browser tech demos. You
+A prompt-to-finished-project harness for browser tech demos. You
 write a design document; a local model, through opencode, plans the project,
 breaks it into tasks, writes its own checks, implements, judges and replans
 until it decides the project is done. The harness only orchestrates, enforces
