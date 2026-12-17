@@ -583,6 +583,19 @@ with the measured value. The planner uses them to see whether its regions
 sit where it means them to; the implementer, the dispute judge and the
 reviewer see them too.
 
+**Check speed**: regression views pile up, so checks get slower as a run
+goes on. To keep that down, a check runs views without frame timing a few
+at a time (`check_parallel` in the machine profile, default 3), lets views
+with the same URL parameters and actions share one page load and
+screenshot, and measures frame time in one 4 s run unless it comes over
+half the limit (then the median of three). Views with frame timing run
+alone. A view that fails after running alongside others or sharing a page
+is run again on its own, and that result counts, so a failure is always
+one the view shows by itself. Every check ends with a `Check time:` line;
+each view's time (page load, actions, frame timing, measuring) is in its
+`result.json`, the runner logs its own checks as `check` events, and the
+report totals the time spent in checks.
+
 Two attempts per task (a send-back counts); after that, or at the 6-hour
 cut-off, the task is split once into 2 to 5 pieces. A piece that fails gets
 a rethink session: change the approach (one more attempt), correct a check
@@ -640,7 +653,8 @@ its **showcase** views, the runner makes the final build and writes the
 
 - `run/report.md`: tasks done, split and skipped; actual times against the
   model's estimates; send-backs, check disputes and rethinks; worklist
-  growth; frame time and startup of the final build; preflight speed;
+  growth; frame time and startup of the final build; time spent in checks
+  (the sessions' and the runner's, and the runner's longest); preflight speed;
   tokens per phase (and how many reasoning steps hit the per-step output
   limits); the final `LESSONS.md` and the lessons marked `(machine)`; open
   questions.

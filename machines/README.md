@@ -28,6 +28,10 @@ performance notes.
 - `three_checked`: the three.js release the notes were checked against.
   When the harness moves to a newer release, re-check the three.js section
   and update this line.
+- `check_parallel` (optional, 1 to 8, default 3): how many views a check
+  runs at the same time, each in its own page. Views with frame timing
+  always run alone. Use 1 on a GPU that struggles with several WebGL pages
+  at once; `HARNESS_CHECK_PARALLEL` overrides it for one command.
 
 The model never writes to these files. New facts reach them by hand, from
 the run reports and the projects' `LESSONS.md`.

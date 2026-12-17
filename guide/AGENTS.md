@@ -146,7 +146,9 @@ can't be changed. Checks are declarative:
   KeyboardEvent codes: `KeyA`, `Digit1`, `Space`, `ArrowLeft`, `ShiftLeft`.
 - **Probes**: a JavaScript expression evaluated in the page after the
   actions, with `min` and/or `max` (numbers), `"truthy": true`, or
-  `"equals": <JSON value>`.
+  `"equals": <JSON value>`. Probes (and `rgbJs`) only read: they must not
+  change the scene, because views with the same `query` and `actions`
+  share one page and one screenshot.
 - **Pixels**: the colour around a point (`x`, `y` are fractions of the
   screen from the top left), as `rgb` (or `rgbJs`: JavaScript returning
   `[r, g, b]`), with a per-channel `tolerance`.
@@ -170,8 +172,10 @@ can't be changed. Checks are declarative:
   still holds when later tasks change the lighting, fog or exposure; an
   absolute colour limit doesn't. Brightness is 0.2126 red + 0.7152 green +
   0.0722 blue.
-- `frameTime: true` measures the frame time at this view (median of three
-  runs) against the project's limit. It is measured after the view's
+- `frameTime: true` measures the frame time at this view against the
+  project's limit: one 4 s run when it is at most half the limit, the
+  median of three runs above that. Views with `frameTime` run alone, with no
+  other view running. It is measured after the view's
   actions have finished and the page has rendered for 2 s more, so the
   time spent in `step()` calls never counts: it measures steady-state
   rendering only. The harness's Chromium runs with vsync and the frame-rate

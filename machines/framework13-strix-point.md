@@ -128,5 +128,5 @@ here.
 ## Performance notes
 
 - Frame time varies by several milliseconds between identical measurements
-  on this machine; the harness takes the median of three runs. Leave margin
-  under the frame-time limit.
+  on this machine; the harness takes the median of three runs once the
+  first comes over half the limit. Leave margin under the frame-time limit.

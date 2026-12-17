@@ -57,6 +57,24 @@ expect "differsFrom passes" 'region "cube stands out from the corner": .*differs
 expect "darkerThan fails with both values" 'FAIL: \[cmp\] region "cube darker than the corner \(wrong\)".*is [0-9.]+ above the comparison area.s 4[0-9.]*; must be at least 10 below \(darkerThan\)' "$out"
 [ -s scratch/checks/t001/draft/shots/cmp-annotated.png ] && ok "comparison annotated" || bad "comparison annotated ($(ls scratch/checks/t001/draft/shots/ 2>&1 | tr '\n' ' '))"
 rm tasks/t001/compare.json
+# Views with the same setup share a page: one page load, a screenshot and measures for each.
+echo '{"views":[
+  {"name":"one","actions":[{"step":2}],"probes":[{"label":"turned","js":"window.__demo.rotation()","min":0.99}],"regions":[{"label":"cube","x0":0.45,"y0":0.4,"x1":0.55,"y1":0.6,"meanMin":[60,null,null]}]},
+  {"name":"two","actions":[{"step":2}],"pixels":[{"label":"corner","x":0.02,"y":0.02,"rgb":[32,48,80],"tolerance":6}]},
+  {"name":"other","probes":[{"label":"not turned","js":"window.__demo.rotation()","max":0.01}]}]}' > tasks/t001/share.json
+out="$($H check --draft tasks/t001/share.json 2>&1)"
+expect "views sharing a setup share a page load" 'Check time: [0-9]+ s \(3 views and the default view; 3 page loads, 2 views sharing one with another; up to [0-9]+ at a time\)' "$out"
+expect "each view sharing a page has its own measures" 'pixel "corner": rgb\(3[0-9],4[0-9],[0-9]+\).* ok' "$out"
+[ -s scratch/checks/t001/draft/shots/one.png ] && [ -s scratch/checks/t001/draft/shots/two.png ] && [ -s scratch/checks/t001/draft/shots/two-annotated.png ] && ok "each view sharing a page has its own screenshots" || bad "each view sharing a page has its own screenshots ($(ls scratch/checks/t001/draft/shots/ 2>&1 | tr '\n' ' '))"
+grep -q '"sharedWith"' scratch/checks/t001/draft/result.json && grep -q '"load"' scratch/checks/t001/draft/result.json && ok "result.json has view times and sharing" || bad "result.json has view times and sharing"
+# A view that fails only because it shared a page (a probe that writes) is run again alone, and passes.
+echo '{"views":[
+  {"name":"writer","probes":[{"label":"sets a flag","js":"(window.__flag = 1)","equals":1}]},
+  {"name":"reader","probes":[{"label":"flag unset","js":"window.__flag === undefined","truthy":true}]}]}' > tasks/t001/share.json
+out="$($H check --draft tasks/t001/share.json 2>&1)"
+expect "a failure only when sharing a page is run again alone" 'NOTE: \[reader\] failed when run sharing a page with other views but passed on its own' "$out"
+expect "and the view passes" 'RESULT: DRAFT all measures pass' "$out"; expect "the rerun is counted" 'Check time: .*1 run again on its own' "$out"
+rm tasks/t001/share.json
 lock t001
 out="$($H check 2>&1)"; expect "full check passes" 'RESULT: PASS' "$out"; expect "banked" 'Banked' "$out"
 git rev-parse -q --verify refs/harness/banked/t001 >/dev/null && ok "bank ref exists" || bad "bank ref exists"
@@ -106,6 +124,12 @@ out="$($H check 2>&1)"; expect "a plain check samples regression views" 'Regress
 expect "the sample includes the latest task's views" 't008-a' "$out"
 n_all=$($H check --all 2>&1 | grep -c '(regression)'); [ "$n_all" -eq 13 ] && ok "--all runs all 13 regression views" || bad "--all runs all 13 regression views (ran $n_all)"
 n_task=$($H check --task t009 --no-bank 2>&1 | grep -c '(regression)'); [ "$n_task" -eq 13 ] && ok "the runner's check runs all 13" || bad "the runner's check runs all 13 (ran $n_task)"
+# Run several at a time or one at a time, the measures come out the same.
+HARNESS_CHECK_PARALLEL=1 $H check --all --no-bank --out scratch/serial >/dev/null 2>&1
+out="$(HARNESS_CHECK_PARALLEL=3 $H check --all --no-bank --out scratch/parallel 2>&1)"
+expect "--all: views sharing a setup share page loads" 'Check time: [0-9]+ s \(14 views and the default view; 3 page loads, 13 views sharing one with another; up to 3 at a time\)' "$out"
+measures() { node -e "const r=require('./$1/result.json');const v=r.views;console.log(JSON.stringify(Object.keys(v).sort().map(k=>[k,v[k].probes,v[k].image&&v[k].image.pixels,v[k].image&&v[k].image.regions,v[k].image&&v[k].image.mean])))"; }
+[ "$(measures scratch/serial)" = "$(measures scratch/parallel)" ] && ok "parallel and serial checks measure the same" || bad "parallel and serial checks measure the same"
 a1=$($H check 2>&1 | grep '(regression)' | sed 's/:.*//' | sort | tr '\n' ' '); a2=$($H check 2>&1 | grep '(regression)' | sed 's/:.*//' | sort | tr '\n' ' ')
 [ "$a1" != "$a2" ] && ok "the sample rotates between checks" || bad "the sample rotates between checks"
 

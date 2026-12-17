@@ -7,7 +7,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { SessionStats, ServerPoller, parseMetrics, writeLive, LiveSession } from '../lib/live.mjs';
-import { statsLines, statusText } from '../lib/runner/report.mjs';
+import { statsLines, statusText, checkTimeLine } from '../lib/runner/report.mjs';
 
 const T0 = Date.parse('2026-12-07T10:00:00Z');
 const at = (min) => T0 + min * 60000;
@@ -33,7 +33,7 @@ test('a session is counted from its events', () => {
     tool(12.5, 'bash', { command: 'harness check --view sweep 2>&1 | tail -5' }, '  FAIL: t009-sweep-off region\n  FAIL: wave-close probe\nRESULT: PARTIAL FAIL (only some views ran)'),
     finish(13, 2000, 18000, 500),              // context fell from 50k to 20k: a compaction
     ev('step_start', 13, {}),
-    tool(14, 'bash', { command: 'harness check' }, 'RESULT: PASS'),
+    tool(14, 'bash', { command: 'harness check' }, '  Check time: 95 s (12 views and the default view; 13 page loads; up to 3 at a time)\nRESULT: PASS'),
     ev('text', 14, { text: 'z'.repeat(400) }),
     finish(15, 500, 21000, 400),
   ];
@@ -48,13 +48,13 @@ test('a session is counted from its events', () => {
   assert.equal(j.contextMax, 50000);
   assert.equal(j.compactions, 1);
   assert.equal(j.firstEditAt, new Date(at(12)).toISOString(), 'the attempt log is not a code edit; water.js is');
-  assert.deepEqual(j.checks, { runs: 2, last: { at: new Date(at(14)).toISOString(), result: 'PASS', failing: 0 } });
+  assert.deepEqual(j.checks, { runs: 2, secs: 95, last: { at: new Date(at(14)).toISOString(), result: 'PASS', failing: 0 } });
   assert.ok(j.reasoningShare > 0.8 && j.reasoningShare < 0.95, `reasoning share ${j.reasoningShare}`);
   assert.equal(j.genTps, Math.round((2000 / (15 * 60)) * 10) / 10);
   assert.equal(j.lastEventAt, new Date(at(15)).toISOString());
   assert.ok(j.attemptLogAt);
   const f = Object.fromEntries(s.phaseFields(null).split(';').map((x) => x.split('=')));
-  assert.equal(f.steps, '4'); assert.equal(f.tools, '5'); assert.equal(f.ctxMax, '50000'); assert.equal(f.firstEdit, '720'); assert.equal(f.checks, '2');
+  assert.equal(f.steps, '4'); assert.equal(f.tools, '5'); assert.equal(f.ctxMax, '50000'); assert.equal(f.firstEdit, '720'); assert.equal(f.checks, '2'); assert.equal(f.checkSecs, '95');
   assert.ok(!/[\t\n]/.test(s.phaseFields(null)));
 });
 
@@ -173,6 +173,16 @@ test('the report adds up the sessions that carry statistics', () => {
   assert.match(text, /88% of 4,000 drafted tokens accepted/);
   assert.match(text, /median time to the first code edit 2 h 38 min/);
   assert.deepEqual(statsLines([{ event: 'phase', detail: 'phase=plan;secs=1;out=1' }]), []);
+});
+
+test('the report adds up the time spent in checks, the sessions\' and the runner\'s', () => {
+  const evs = [
+    { task: 't001', event: 'phase', detail: 'phase=implement-1;secs=6000;steps=70;checks=14;checkSecs=1500' },
+    { task: 't001', event: 'check', detail: 'kind=verify;secs=300;views=40;code=0' },
+    { task: '-', event: 'check', detail: 'kind=final-build;secs=420;views=52;code=0' },
+  ];
+  assert.equal(checkTimeLine(evs), '- Time in checks: 37 min in all: 25 min in sessions (14 runs), 12 min by the runner (2 runs); the runner\'s longest 7 min (final-build, 52 views)');
+  assert.equal(checkTimeLine([{ event: 'phase', detail: 'phase=plan;secs=1;steps=1' }]), null, 'nothing to say from before check times were recorded');
 });
 
 test('median speeds of an even number of sessions show the exact mean of the middle two', () => {
