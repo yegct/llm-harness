@@ -264,19 +264,29 @@ you can, so the rest of the view keeps protecting what it protects; retire
 a whole view only when all of it is invalid:
 
 ```json
-[ { "view": "t004-night", "measure": "placeholder box is lit", "reason": "t007 replaces the placeholder box with the tower" },
-  { "view": "t001-default", "reason": "t002 replaces the placeholder scene this view checks" } ]
+[ { "view": "t004-night", "measure": "placeholder box is lit",
+    "quote": "replace the placeholder box with the tower",
+    "reason": "t007 replaces the placeholder box with the tower" },
+  { "view": "t001-default", "quote": "the island scene replaces the placeholder scene",
+    "reason": "t002 replaces the placeholder scene this view checks" } ]
 ```
 
 The view is `<task>-<view>`, as listed in the check output; the measure is
-the `label` of one of its probes, pixels or regions. At most six entries per
-task, of which at most three whole views, each with a reason. The planner
-writes it; it takes effect when the checks are locked. The draft check lists
-the earlier measures that look where this task's checks look, from the same
-viewpoint: decide for each one. The reviewer sees every retirement and sends
-the task back if it looks like a way around a real regression, so never
-retire a measure just because it fails: retire it because this task
-changes what it sees.
+the `label` of one of its probes, pixels or regions. Each entry needs a
+`quote`: the words of this task's own text (in `worklist.md`) that make the
+change, copied word for word (at least three words); the harness refuses a
+quote that isn't there. If no sentence of the task makes the change, the
+task doesn't change what that measure sees: don't retire it. And a
+`reason`, saying how that change makes the measure invalid. There is no
+fixed limit on how many, but each one is judged: this task's check still
+runs every retired measure (shown as "retired by this task: run for the
+reviewer, not counted"), and the reviewer looks at each one's result and
+picture and keeps or rejects it. A rejected retirement counts again, can't
+be retired again, and sends the task back if it fails. So never retire a
+measure just because it fails: retire it because this task changes what it
+sees. The planner writes `retire.json`; it takes effect when the checks are
+locked. The draft check lists the earlier measures that look where this
+task's checks look, from the same viewpoint: decide for each one.
 
 Writing good checks:
 

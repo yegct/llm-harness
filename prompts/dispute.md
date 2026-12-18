@@ -40,7 +40,8 @@ Write **`tasks/{{ID}}/dispute.md`**. Its first line must be exactly one of:
   a placeholder this task replaces, or this task's feature now fills its
   region), retire that measure in `tasks/{{ID}}/retire.json` instead (see
   `AGENTS.md`): the single measure, not the whole view, unless all of it is
-  invalid. If the earlier measure fails because something it protects
+  invalid, quoting the words of the task that make the change (add to the
+  entries already there; don't change them). If the earlier measure fails because something it protects
   really broke, the check stands. This is allowed once per task.
 - **the check stands**: the check is right, or the implementation could
   pass it by doing the task properly. Say what the implementer missed, in a

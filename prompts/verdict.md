@@ -48,6 +48,8 @@ How to do it, in about 10 minutes:
    scene to fit a check: send back, unless the task asked for the change.
 4. **Write `verdict.md` straight away.**
 
+{{RETIREMENTS}}
+
 Don't re-measure, recompute or re-derive anything: the checks have done
 the measuring. A passing check shows that something is there, not that it
 looks right. Keep your thinking short. If you can't see a problem,
@@ -64,7 +66,7 @@ something, or plainly the wrong content.
     Verdict: accept
     Verdict: send back
 
-then a few lines of reasons. For a send-back, list the specific problems
+then a few lines of reasons{{#RETIREMENTS}}, and the "Retirement N" lines{{/RETIREMENTS}}. For a send-back, list the specific problems
 and what would fix them, so the next attempt can act on them.
 
 Change nothing else. This should take about 10 minutes; the session is

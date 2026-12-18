@@ -109,7 +109,9 @@ rm tasks/t002/draft.json
 # Retiring one measure of a kept view: the rest of the view still runs.
 event t002 retired 'view=t001-spun;measure=background%20corner'
 sed -i 's/0x203050/0x802020/' src/main.js
-out="$($H check 2>&1)"; expect "a retired measure isn't run" 'Retired regression measure \(not run\): t001-spun "background corner", retired by t002' "$out"; expect "the rest of the view still passes" 'RESULT: PASS' "$out"
+out="$($H check 2>&1)"; expect "this task's retired measure still runs, for the reviewer" 'Retired regression measure \(run for the reviewer, not counted\): t001-spun "background corner", retired by t002' "$out"
+expect "its failure is shown but not counted" 'RETIRED, NOT COUNTED: \[t001-spun~retired\] pixel "background corner"' "$out"; expect "the rest of the view still passes" 'RESULT: PASS' "$out"
+expect "the retired measure's value is shown" 'pixel "background corner": rgb\(128,32,32\).*FAILS' "$out"
 sed -i 's/cube.rotation.y = simTime \* 0.5;/cube.rotation.y = simTime * 0.25;/' src/main.js
 out="$($H check 2>&1)"; expect "the view's other measures still catch a break" 't001-spun.*got 0.5' "$out"; restore
 

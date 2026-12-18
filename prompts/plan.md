@@ -88,8 +88,10 @@ measures (it replaces a placeholder, or puts something new where that view
 looks), that measure would fail as a regression check, or force the
 implementer to bend the feature to get past it. In that case, and only
 then, also write `tasks/{{ID}}/retire.json` (see `AGENTS.md`) to retire it,
-with the reason: a single measure where you can, the whole view only if all
-of it is invalid. The draft check lists the earlier measures that look
+quoting the words of the task above that make the change, with the reason:
+a single measure where you can, the whole view only if all of it is
+invalid. The reviewer judges each retirement against the task's words and
+what the measure shows once the feature is built. The draft check lists the earlier measures that look
 where your checks look, from the same viewpoint; go through that list and
 decide for each one whether this task will change what it sees. The
 feature doesn't exist yet, so its passing now tells you nothing.

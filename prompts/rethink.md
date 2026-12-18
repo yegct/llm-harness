@@ -23,7 +23,8 @@ must be exactly one of:
   `harness check --draft tasks/{{ID}}/checks-proposed.json`). If what
   fails is an **earlier task's** regression measure that this task
   legitimately invalidates, retire it instead, in `tasks/{{ID}}/retire.json`
-  (see `AGENTS.md`; the single measure where you can). This is
+  (see `AGENTS.md`; the single measure where you can, quoting the words of
+  the task that make the change; add to the entries already there). This is
   allowed once per task, and **never to lower the bar**: a check that a
   correct result would pass stays. One more attempt follows.{{CHECK_ALLOWED}}
 - **skip**: it can't be done in this project as things stand. Say what is

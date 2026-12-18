@@ -18,8 +18,8 @@ import { join } from 'node:path';
 const FIXTURE = new URL('../fixtures/hello/src', import.meta.url).pathname;
 const H = new URL('../bin/harness', import.meta.url).pathname;
 
-function block(id, title, deps = 'none', est = 2) {
-  return `## ${id}: ${title}\n\nEstimate: ${est} h\nDepends on: ${deps}\n\nMake window.__demo.${id} true and keep everything else working.\n`;
+function block(id, title, deps = 'none', est = 2, extra = '') {
+  return `## ${id}: ${title}\n\nEstimate: ${est} h\nDepends on: ${deps}\n\nMake window.__demo.${id} true and keep everything else working.${extra}\n`;
 }
 function checksFor(id) {
   if (id === 't001') {
@@ -47,7 +47,7 @@ export default async function ({ prompt, message, cwd, step, sh, files }) {
     w(`tasks/${id}/plan.md`, `Plan for ${id}.\n`);
     w(`tasks/${id}/checks.json`, JSON.stringify(checksFor(id), null, 2));
     // The follow-up task deliberately slows the cube, which invalidates t001's kept view: retire it.
-    if (id === 't004') w(`tasks/${id}/retire.json`, JSON.stringify([{ view: 't001-spun', reason: 't004 deliberately halves the rotation speed that this view measures' }]));
+    if (id === 't004') w(`tasks/${id}/retire.json`, JSON.stringify([{ view: 't001-spun', quote: 'halve the rotation speed', reason: 't004 deliberately halves the rotation speed that this view measures' }]));
     // ... and a wrong check, which no correct implementation can pass.
     if (id === 't004') w(`tasks/${id}/checks.json`, JSON.stringify({ views: [{ name: 'has-t004', probes: [{ label: 't004 flag', js: 'window.__demo.t004 === false', truthy: true }], keep: true }] }, null, 2));
     // One draft check from inside a session is enough; each costs seconds.
@@ -72,7 +72,9 @@ export default async function ({ prompt, message, cwd, step, sh, files }) {
   if ((m = head.match(/judge task (t\d{3}[a-e]?)/))) {
     const id = m[1];
     const sendBack = id === 't002' && /-verdict-1$/.test(cwd);
-    w('verdict.md', sendBack ? 'Verdict: send back\n\nThe flag is set but the cube looks too small.\n' : `Verdict: accept\n\nLooks right (${files.length} screenshots).\n`);
+    // One "Retirement N: keep" line per retirement the runner lists.
+    const retired = existsSync(join(cwd, 'retired.md')) ? [...readFileSync(join(cwd, 'retired.md'), 'utf8').matchAll(/^## Retirement (\d+)/gm)].map((x) => `Retirement ${x[1]}: keep\n`).join('') : '';
+    w('verdict.md', sendBack ? 'Verdict: send back\n\nThe flag is set but the cube looks too small.\n' : `Verdict: accept\n\nLooks right (${files.length} screenshots).\n${retired}`);
     return step('judged');
   }
   if (/reopen the finished run/.test(head)) {
@@ -95,7 +97,7 @@ export default async function ({ prompt, message, cwd, step, sh, files }) {
     if (/keep the background dark/.test(prompt) && !/handed over again/.test(prompt)) { await new Promise((r) => setTimeout(r, 40000)); return step('too slow'); }
     if (/\(handed over again\)/.test(prompt)) {
       const wl = readFileSync(join(cwd, 'worklist.md'), 'utf8');
-      w('worklist.md', `${wl.trimEnd()}\n\n${block(next, 'Follow-up flag', 'none', 1)}`);
+      w('worklist.md', `${wl.trimEnd()}\n\n${block(next, 'Follow-up flag', 'none', 1, ' Also halve the rotation speed of the cube.')}`);
     }
     w(record, 'Replanned.\n');
     return step('replanned');
