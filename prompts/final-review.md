@@ -11,7 +11,9 @@ whether the project is done. This directory contains:
 - screenshots of the current build, attached and in `shots/` (the default
   view,{{#MOBILE}} the phone pass's,{{/MOBILE}} and the views the tasks kept as regression checks:
   one per task first when there are too many to show all), described in
-  `shots.md`.
+  `shots.md`;
+- `scratch/`: an empty folder for any throwaway files, such as a script
+  that compares screenshots. Put such files there and nowhere else.
 
 Compare what the screenshots show with `DESIGN.md` and the definition of
 done. Is anything the design asks for missing, broken or clearly below what
