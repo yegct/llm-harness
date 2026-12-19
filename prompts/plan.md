@@ -13,7 +13,7 @@ machine profile named in `AGENTS.md`. The task, from `worklist.md`:
 Write two files, in this order, and change nothing else (except
 `LESSONS.md` and `questions.md`):
 
-1. **First, `tasks/{{ID}}/plan.md`**: a short note of intent, under 15
+1. **First, `tasks/{{ID}}/plan.md`**: a short note of intent, under 25
    lines: what will change, any risk worth flagging, and what the result
    should look like. **Don't design the code in detail**, and don't fix
    sizes, counts or colours the design leaves open: the implementer

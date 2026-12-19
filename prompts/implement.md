@@ -40,7 +40,7 @@ As you work:
   Once it passes and the screenshots look right, run `harness check --all`
   once (all regression views; a plain check may run only a sample), then
   **write `tasks/{{ID}}/changes.md`** (a short summary for the reviewer: what
-  changed and what the screenshots should show, under 30 lines, no code)
+  changed and what the screenshots should show, under 35 lines, no code)
   and stop. Don't keep polishing.
 - **If a locked check is wrong**, meaning no correct implementation of the
   task as described could pass it (it contradicts itself or the task, or
