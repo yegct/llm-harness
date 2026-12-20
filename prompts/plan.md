@@ -13,16 +13,26 @@ machine profile named in `AGENTS.md`. The task, from `worklist.md`:
 Write two files, in this order, and change nothing else (except
 `LESSONS.md` and `questions.md`):
 
-1. **First, `tasks/{{ID}}/plan.md`**: a short note of intent, under 25
-   lines: what will change, any risk worth flagging, and what the result
-   should look like. **Don't design the code in detail**, and don't fix
-   sizes, counts or colours the design leaves open: the implementer
-   decides those. Write it within the first 5 minutes, before thinking
-   about the checks.
+1. **First, `tasks/{{ID}}/plan.md`**: a short note of intent, about 25
+   lines (the length isn't checked): what will change, any risk worth
+   flagging, and what the result should look like. **Don't design the
+   code in detail**, and don't fix sizes, counts or colours the design
+   leaves open: the implementer decides those. The one exception: list
+   the hooks your checks will use that the build doesn't have yet (a
+   `window.__demo` getter, a URL parameter, a button's label, a key),
+   each with what it returns or does. That list is the contract between
+   the checks and the implementer, not code design. Write plan.md early,
+   and update that list once the checks are settled.
 2. **Then `tasks/{{ID}}/checks.json`**: the checks that prove the task is
    done, in the format in `AGENTS.md`. They are **locked** when this
    session ends: the implementation must pass them, and they can't be
    changed later. So:
+   - **scout before you design measures**: first write a rough
+     `checks.json` with the views you want (query and actions) and only a
+     `{"label": "ready", "js": "window.__demo.ready", "truthy": true}`
+     probe in each, run the draft check, and open the screenshots. Then
+     design each measure from what you see in them. Don't read `src/` to
+     work out where things will appear on the screen;
    - check what is visible on the screen, not only JavaScript values;
    - run `harness check --draft tasks/{{ID}}/checks.json` to try them on
      the current build and see the actual values; set thresholds from what
