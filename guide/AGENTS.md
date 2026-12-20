@@ -367,6 +367,21 @@ Writing good checks:
   white). **Never work out colours by calculation**, by hand or by script
   (light intensities, tone-mapping curves, colour-space conversions): if a
   check needs that, it's the wrong check.
+- **A region's measures are averages over its whole box.** Colour,
+  brightness and texture are means over every pixel in it, so a box that
+  is mostly background measures mostly background, and a thin feature in
+  a big box barely moves the mean. If the feature can't fill most of a
+  box placed where any reasonable implementation would put it, use a
+  comparison of a tighter box or a probe instead.
+- **Compare with something that stays.** The area a comparison measures
+  against should be part of the scene later tasks keep (the floor, the
+  stand, a solid part), not empty background or sky, which a later task
+  may fill.
+- **One fact per probe.** A probe that loops over time steps or uses a
+  lookup table (an order, a successor list) is code that can be wrong,
+  and the draft check can't show it, because the feature's own measures
+  fail anyway. Check such behaviour with views at set times, each with a
+  simple probe of one value.
 - **Don't pin the implementation to make a check predictable.** Sizes,
   counts, colours and positions are the implementer's choice unless the
   design document fixes them; checks that only pass for one exact choice
