@@ -81,7 +81,9 @@ As you work:
 
 **Pace.** This task is estimated at {{ESTIMATE}} in all (planning,
 implementing and review); aim to have it passing well within that, and
-have a first version built and measured within about 30 minutes. The
+have a first piece built and measured within about 15 minutes: one part
+of the feature is enough, and the rest follows part by part. Write code
+straight into the files, not drafted in full in your reasoning first. The
 session is stopped at {{LIMIT}} (run `harness time`); the time beyond your
 estimate is a safety margin for a task that turns out harder than planned,
 not a budget to fill. This is a pace to keep, not a deadline: getting the
