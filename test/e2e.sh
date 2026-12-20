@@ -10,7 +10,10 @@ git init -q --bare "$W/origin.git"
 mkdir -p "$W/proj" && cd "$W/proj"
 git init -q -b main
 git config user.name tester; git config user.email tester@localhost
-printf '# A cube demo\n\nShow a spinning cube with some flags.\n' > DESIGN.md
+printf '# A cube demo\n\nShow a spinning cube with some flags. Colour it like the dog in reference/dog.jpg.\n' > DESIGN.md
+# A reference picture (wider than 1024 px, so it is scaled), and a file
+# that isn't a picture (warned about, ignored).
+mkdir -p reference && cp "$HROOT/test/reference-dog.jpg" reference/dog.jpg && echo notes > reference/notes.txt
 git add -A && git commit -qm "Design" && git remote add origin "$W/origin.git" && git push -q -u origin main
 mkdir -p inbox
 printf 'continue\n' > inbox/01-continue.md
@@ -61,6 +64,10 @@ expect "annotated screenshots saved" "ls archive/model-run-1/scratch/checks/t001
 expect "the skip raised a question for the owner" "grep -q '^## Q[0-9]*: t003b (.*) was skipped' questions.md && grep -q 'From the runner' questions.md"
 expect "status lists the skipped task" "grep -q '^- t003b: ' run/status.md"
 expect "report names both models and the output limits" "grep -q 'every other session .fake/model.' run/report.md && grep -q 'Capped steps' run/report.md"
+STAGE="${TMPDIR:-/tmp}/llm-harness-stage-$(id -un)/proj-model-run-1"
+expect "reference pictures: named at the start, the other file warned about, listed in the agent guide" "grep -q 'Reference pictures: dog.jpg\.' archive/model-run-1/logs/runner.log && grep -q 'ignored in reference/ (not a .png, .jpg, .jpeg or .webp picture): notes.txt' archive/model-run-1/logs/runner.log && grep -q 'Pictures from the owner, in .reference/.: .dog.jpg.' AGENTS.md"
+expect "verdicts get the reference picture to open, scaled, not attached" "grep -q 'reference pictures (.reference/dog.jpg.)' archive/model-run-1/logs/t001/verdict-1-prompt.md && file \"\$STAGE\"/t001-verdict-1/reference/dog.jpg | grep -q 'JPEG.*1024x640' && grep -q '^Attached: default\.png' tasks/t001/verdict-1.md && ! grep -q 'dog' tasks/t001/verdict-1.md"
+expect "the final review has the reference picture attached last, and listed in shots.md" "grep -q '^Attached: .*\.png, dog\.jpg\$' run/final-review-1.md && grep -q '1\. .reference/dog.jpg.' \"\$STAGE\"/final-review-1/shots.md"
 expect "agent guide states the step limit" "grep -q 'is cut off after about 32,000 tokens' AGENTS.md"
 expect "pushed" "[ \"\$(git rev-parse HEAD)\" = \"\$(git -C $W/origin.git rev-parse model/run-1)\" ]"
 # Reopening the finished run for a tweak: a new segment on the same branch.

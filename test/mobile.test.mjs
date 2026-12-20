@@ -103,7 +103,7 @@ test('conditional blocks in prompts and the guide', () => {
   assert.match(g(true), /## Phones and tablets/);
   assert.match(g(true), /"rotate": true/);
   assert.doesNotMatch(g(false), /Phones and tablets|"device"|\{\{/);
-  const vars = { RETRY: '', TARGET: '1 h', LIMIT: '2 h', DRAFT: '20 min', ID: 't001', TITLE: 'T', TASK_BLOCK: 'x', CONTEXT: '', DISCUSSION: '', ROUND: 1, ROUNDS: 2, NEXT_ID: 't009', MAX_ADD: 4, LAST_ROUND: '' };
+  const vars = { RETRY: '', TARGET: '1 h', LIMIT: '2 h', DRAFT: '20 min', ID: 't001', TITLE: 'T', TASK_BLOCK: 'x', CONTEXT: '', DISCUSSION: '', ROUND: 1, ROUNDS: 2, NEXT_ID: 't009', MAX_ADD: 4, LAST_ROUND: '', REFERENCE: false };
   for (const name of ['initial-planning', 'plan', 'final-review']) {
     assert.match(prompt(name, { ...vars, MOBILE: true }), /phone/i, name);
     assert.doesNotMatch(prompt(name, { ...vars, MOBILE: false }), /phone|tablet/i, name);

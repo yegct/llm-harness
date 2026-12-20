@@ -12,13 +12,20 @@ whether the project is done. This directory contains:
   view,{{#MOBILE}} the phone pass's,{{/MOBILE}} and the views the tasks kept as regression checks:
   one per task first when there are too many to show all), described in
   `shots.md`;
-- `scratch/`: an empty folder for any throwaway files, such as a script
+{{#REFERENCE}}- the owner's reference pictures, attached after the screenshots and in
+  `reference/` (listed in `shots.md`);
+{{/REFERENCE}}- `scratch/`: an empty folder for any throwaway files, such as a script
   that compares screenshots. Put such files there and nowhere else.
 
 Compare what the screenshots show with `DESIGN.md` and the definition of
 done. Is anything the design asks for missing, broken or clearly below what
 was planned?
-
+{{#REFERENCE}}
+Where `DESIGN.md` asks for the demo to look like the owner's reference
+pictures, compare them with the screenshots: a clear mismatch in what the
+design says to match (shape, proportions, colours, markings) is a visible
+defect. Details the design doesn't ask to match don't count.
+{{/REFERENCE}}
 Then look at the default view as the owner will first see it. Are the
 design's main objects clearly the subject of the picture: a sensible
 size, well lit, not lost in the distance, dark against the light or

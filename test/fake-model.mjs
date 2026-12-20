@@ -13,7 +13,7 @@
 //   Final review round 1 adds t005; round 2 says done. Showcase: two views.
 //   Reopened for a tweak (t006): its final review says done at once.
 import { readFileSync, writeFileSync, mkdirSync, existsSync, cpSync, appendFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, basename } from 'node:path';
 
 const FIXTURE = new URL('../fixtures/hello/src', import.meta.url).pathname;
 const H = new URL('../bin/harness', import.meta.url).pathname;
@@ -74,7 +74,7 @@ export default async function ({ prompt, message, cwd, step, sh, files }) {
     const sendBack = id === 't002' && /-verdict-1$/.test(cwd);
     // One "Retirement N: keep" line per retirement the runner lists.
     const retired = existsSync(join(cwd, 'retired.md')) ? [...readFileSync(join(cwd, 'retired.md'), 'utf8').matchAll(/^## Retirement (\d+)/gm)].map((x) => `Retirement ${x[1]}: keep\n`).join('') : '';
-    w('verdict.md', sendBack ? 'Verdict: send back\n\nThe flag is set but the cube looks too small.\n' : `Verdict: accept\n\nLooks right (${files.length} screenshots).\n${retired}`);
+    w('verdict.md', sendBack ? 'Verdict: send back\n\nThe flag is set but the cube looks too small.\n' : `Verdict: accept\n\nLooks right (${files.length} screenshots).\nAttached: ${files.map((f) => basename(f)).join(', ')}\n${retired}`);
     return step('judged');
   }
   if (/reopen the finished run/.test(head)) {
@@ -120,10 +120,12 @@ export default async function ({ prompt, message, cwd, step, sh, files }) {
     // The reopened segment (its tweak task is in progress.md) is done at once:
     // the original run already covered a round that asks for more work.
     const reopened = existsSync(join(cwd, 'progress.md')) && /Tweak flag/.test(readFileSync(join(cwd, 'progress.md'), 'utf8'));
+    // The attachments' names, so the e2e test can see what was attached.
+    const attached = `\nAttached: ${files.map((f) => basename(f)).join(', ')}\n`;
     if (round === '1' && !reopened) {
-      w('final-review.md', 'Result: more work\n\nOne more flag.\n');
+      w('final-review.md', `Result: more work\n\nOne more flag.\n${attached}`);
       w('worklist.md', `# Worklist\n\n${block(next, 'Last flag', 'none', 1)}`);
-    } else w('final-review.md', 'Result: done\n\nAll there.\n');
+    } else w('final-review.md', `Result: done\n\nAll there.\n${attached}`);
     return step(`final review ${round}`);
   }
   if (/# Session: showcase/.test(head)) {

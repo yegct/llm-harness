@@ -17,7 +17,7 @@ This directory contains everything you may use:
 - the screenshots, attached to this message (also in `shots/`); copies with
   the checks drawn on them (`shots/<view>-annotated.png`) show where each
   check measured, if you need to know;
-- `scratch/`: an empty folder for any throwaway files, such as a script
+{{REFERENCE}}- `scratch/`: an empty folder for any throwaway files, such as a script
   that compares screenshots. Put such files there and nowhere else.
 {{RETIRED}}
 You can't see the code, on purpose.

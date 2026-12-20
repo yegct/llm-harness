@@ -67,7 +67,7 @@ on.
   how *you* get from the design document to a working demo.
 - **Only change the files your session's prompt allows.** The runner reverts
   every other change when the session ends. `DESIGN.md`, `project.json`,
-  `AGENTS.md`, `run/` and locked checks can never be changed.
+  `reference/`, `AGENTS.md`, `run/` and locked checks can never be changed.
 - Throwaway files (experiments, test scripts, notes to yourself) go in
   `scratch/`. It is never committed and survives between sessions.
 
@@ -82,7 +82,13 @@ on.
 - The machine profile: `{{MACHINE}}`. **Read it before writing rendering
   code**: it lists what is verified to work on this GPU and the
   colour-space, tone-mapping and fog behaviour of this three.js version.
-
+{{#REFERENCE}}- Pictures from the owner, in `reference/`: {{REFERENCE_LIST}}.
+  `DESIGN.md` says what each one shows and what it is for. When a task
+  concerns what they show, open them with your file-reading tool: when
+  planning checks, and when comparing your screenshots with what the design
+  asks for. They are for looking at, not part of the page: don't copy them
+  into `src/` unless `DESIGN.md` says to.
+{{/REFERENCE}}
 ## The test contract
 
 The demo must provide, on `window.__demo`:

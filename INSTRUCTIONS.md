@@ -311,6 +311,30 @@ vibe$ git push -u origin main
 
 (Copy the design document somewhere `vibe` can read it, such as `/tmp`.)
 
+**Optional: reference pictures.** Photos or drawings for the run to
+compare against (the animal, building or object the demo shows) go in
+`reference/`, committed with the design. Use `.png`, `.jpg`, `.jpeg` or
+`.webp` files of about 1024 px. A few are enough: every look at one costs
+the model context. In `DESIGN.md`, name each file, and say what it shows
+and what the demo should match: "`reference/dog-side.jpg`: the dog from
+the side; match its proportions, coat colours and ear shape". Say too
+whether a picture is only to look at (the default) or material for the
+page, such as a texture; the page loads nothing from the network, so
+material is embedded in it.
+
+```bash
+vibe$ mkdir reference && cp /tmp/dog-side.jpg /tmp/dog-front.jpg reference/
+vibe$ git add reference DESIGN.md && git commit -m "Reference pictures"
+```
+
+Every session's agent guide lists the pictures, and the planning and
+implementing sessions open them when a task concerns what they show. Each
+task's reviewer gets copies to open when its task is about them, and the
+final review has them attached next to the screenshots. No session can
+change them. The runner log names them at the start of a run, and warns
+about other files in `reference/` and about pictures `DESIGN.md` never
+mentions.
+
 ### Optional: design with the model
 
 Have no design document yet? Start from an idea instead:
