@@ -59,7 +59,16 @@ looks right. Keep your thinking short. If you can't see a problem,
 accept. Send back only for something specific that is missing or visibly
 wrong (including anything torn or broken, even if the task doesn't
 mention it), not for things later tasks will add: if `later-tasks.md`
-plans it, its absence now is expected. Small text in a screenshot is
+plans it, its absence now is expected.
+
+**Judge by the design, as the final review will.** If what this task
+builds is visibly weaker than `DESIGN.md` asks (an effect too faint to
+read at a glance, labels that overlap or are cut off, the subject
+cropped or tiny), send it back now, even if it seems minor and the
+checks pass: the final review judges the finished demo against
+`DESIGN.md` and turns such shortfalls into new tasks, which cost far more
+than a second attempt now. Don't send back for polish beyond what the
+design asks. Small text in a screenshot is
 easily misread: don't send back for the spelling or wording of text you
 read there, only for text that is missing, unreadable, covering
 something, or plainly the wrong content.
