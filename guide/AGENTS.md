@@ -192,7 +192,8 @@ can't be changed. Checks are declarative:
 - **Actions**, in order, one key each: `{"step": seconds}` (simulated time),
   `{"down": "KeyW"}` / `{"up": "KeyW"}` (hold and release a key; held keys
   stay down across later steps), `{"press": "Space"}`, `{"js": "code"}`,
-  `{"move": [x, y]}`, `{"click": [x, y]}`, `{"drag": [[x0, y0], [x1, y1]]}`,
+  `{"move": [x, y]}`, `{"click": [x, y]}` or `{"click": "<CSS selector>"}`
+  (see below), `{"drag": [[x0, y0], [x1, y1]]}`,
   `{"wait": ms}` (real time, only for loading). Key names are
   KeyboardEvent codes: `KeyA`, `Digit1`, `Space`, `ArrowLeft`, `ShiftLeft`.
   Positions (`x`, `y`) in every action are fractions of the view from the
@@ -201,13 +202,25 @@ can't be changed. Checks are declarative:
   error), and no frame is drawn after it: code that reads something posed
   only when a frame renders sees the old pose. A frame is drawn after each
   `step` and after the last action.{{#MOBILE}}
-  In views with a `"device"` only: `{"tap": [x, y]}` (one finger),
+  In views with a `"device"` only: `{"tap": [x, y]}` or
+  `{"tap": "<CSS selector>"}` (one finger),
   `{"swipe": [[x0, y0], [x1, y1]]}` (one finger sliding, over ten frames),
   `{"pinch": {"at": [x, y], "scale": 2}}` (two fingers spreading, with a
   scale above 1, or closing, below 1), `{"rotate": true}` (turn the device:
   width and height swap, and the page gets a `resize` event). Touches
   arrive as pointer events with `pointerType` `"touch"` and as touch
   events.{{/MOBILE}}
+- **On-screen controls and text.** Press a button or other control with
+  `{"click": "<selector>"}` (or `{"tap": "<selector>"}` on a device): a
+  real click or tap at the middle of the first element the CSS selector
+  matches, such as `"#sound"` or `"button[data-action=pause]"`. The action
+  fails, saying why, if nothing matches or the element is hidden, outside
+  the view or covered by another element there, so you never need its
+  screen position, and never dispatch synthetic events from a `js` action
+  instead. Read what the control changed from a `__demo` getter in a
+  probe; check that text and controls are visible and don't overlap with
+  a probe on their `getBoundingClientRect()`; check how they look with a
+  region where they obviously sit (a corner, an edge).
 - **Probes**: a JavaScript expression evaluated in the page after the
   actions, with `min` and/or `max` (numbers), `"truthy": true`, or
   `"equals": <JSON value>`. Probes (and `rgbJs`) only read: they must not

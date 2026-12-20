@@ -60,6 +60,18 @@ expect "differsFrom passes" 'region "cube stands out from the corner": .*differs
 expect "darkerThan fails with both values" 'FAIL: \[cmp\] region "cube darker than the corner \(wrong\)".*is [0-9.]+ above the comparison area.s 4[0-9.]*; must be at least 10 below \(darkerThan\)' "$out"
 [ -s scratch/checks/t001/draft/shots/cmp-annotated.png ] && ok "comparison annotated" || bad "comparison annotated ($(ls scratch/checks/t001/draft/shots/ 2>&1 | tr '\n' ' '))"
 rm tasks/t001/compare.json
+# Clicking an on-screen control by CSS selector: real input at its middle; clear failures otherwise.
+cat > tasks/t001/click.json <<'EOF'
+{"views":[{"name":"btn","actions":[
+  {"js":"document.body.insertAdjacentHTML('beforeend','<button id=b style=\"position:fixed;left:20px;top:20px;z-index:9\" onclick=\"window.__clicks=(window.__clicks||0)+1\">B</button><button id=h style=\"display:none\">H</button>')"},
+  {"click":"#b"},{"click":"#nothing"},{"click":"#h"}],
+  "probes":[{"label":"the button was clicked once","js":"window.__clicks","equals":1}]}]}
+EOF
+out="$($H check --draft tasks/t001/click.json 2>&1)"
+expect "a click by selector presses the button" 'probe "the button was clicked once": 1 \(want equal to 1\) ok' "$out"
+expect "a selector matching nothing fails clearly" 'the selector "#nothing" matches no element' "$out"
+expect "a hidden element fails clearly" 'the selector "#h" matches an element that is hidden' "$out"
+rm tasks/t001/click.json
 # Views with the same setup share a page: one page load, a screenshot and measures for each.
 echo '{"views":[
   {"name":"one","actions":[{"step":2}],"probes":[{"label":"turned","js":"window.__demo.rotation()","min":0.99}],"regions":[{"label":"cube","x0":0.45,"y0":0.4,"x1":0.55,"y1":0.6,"meanMin":[60,null,null]}]},
