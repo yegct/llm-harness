@@ -6,7 +6,7 @@
 //   The owner's note, sent during the pause after planning, goes to a
 //   replanning before t001 is planned; it runs out of time, so the note is
 //   handed to t001's replanning, which adds t004. t004's plan locks a wrong check; the implementer disputes it, the
-//   dispute is upheld and the corrected check passes.
+//   dispute is upheld (its first correction is invalid, so the judge is asked again) and the corrected check passes.
 //   t002 passes but is sent back once, then accepted.
 //   t003 fails twice and is split into t003a and t003b; t003a passes;
 //   t003b fails twice, the rethink changes approach, it fails again: skipped.
@@ -85,7 +85,9 @@ export default async function ({ prompt, message, cwd, step, sh, files }) {
   }
   if ((m = head.match(/judge a check dispute for task (t\d{3}[a-e]?)/))) {
     const id = m[1];
-    w(`tasks/${id}/checks-proposed.json`, JSON.stringify(checksFor(id), null, 2));
+    // The first ruling's correction is invalid; asked again, it is fixed.
+    if (!/the correction can't be applied/.test(prompt)) w(`tasks/${id}/checks-proposed.json`, '{"views": "not a list"}\n');
+    else w(`tasks/${id}/checks-proposed.json`, JSON.stringify(checksFor(id), null, 2));
     w(`tasks/${id}/dispute.md`, 'Decision: correct the check\n\nThe probe asked for the opposite of the task.\n');
     return step('dispute judged');
   }

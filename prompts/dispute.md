@@ -41,7 +41,9 @@ Write **`tasks/{{ID}}/dispute.md`**. Its first line must be exactly one of:
   region), retire that measure in `tasks/{{ID}}/retire.json` instead (see
   `AGENTS.md`): the single measure, not the whole view, unless all of it is
   invalid, quoting the words of the task that make the change (add to the
-  entries already there; don't change them). If the earlier measure fails because something it protects
+  entries already there; don't change them). `harness check --draft
+  tasks/{{ID}}/checks.json` prints any problem with `retire.json` as a
+  NOTE: an entry with a problem is not applied, and the ruling with it. If the earlier measure fails because something it protects
   really broke, the check stands. This is allowed once per task.
 - **the check stands**: the check is right, or the implementation could
   pass it by doing the task properly. Say what the implementer missed, in a

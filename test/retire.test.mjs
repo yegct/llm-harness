@@ -88,6 +88,8 @@ const state = (extra = []) => {
   assert.match(r.errors[0], /listed twice/);
   r = check([{ view: 't001-night', measure: 'fog on', quote, reason: 'short' }]);
   assert.match(r.errors[0], /"reason" must say .* the measure invalid/);
+  r = check([{ view: 't001-night', measure: 'fog on', quote, reason: 'x'.repeat(401) }]);
+  assert.match(r.errors[0], /10-400 characters; it has 401\)/);
   r = check([{ view: 't001-night', measure: 3, quote, reason: why }]);
   assert.equal(r.errors.length, 1);
   // The quote: required, at least three words, and in the task's text.
