@@ -21,7 +21,7 @@ resume() { "$HROOT/bin/harness" resume --skip-preflight "$@"; echo "runner exit:
 run_and_interrupt() {
   local marker="$1" before; before=$(grep -c "$marker" logs/runner.log 2>/dev/null || true)
   run "${@:2}" & local rp=$!
-  for i in $(seq 1 600); do [ "$(grep -c "$marker" logs/runner.log 2>/dev/null || echo 0)" -gt "${before:-0}" ] && break; sleep 1; done
+  local n; for i in $(seq 1 600); do n=$(grep -c "$marker" logs/runner.log 2>/dev/null); [ "${n:-0}" -gt "${before:-0}" ] && break; sleep 1; done
   sleep 3; pkill -INT -f 'harness run --model fake/model'; wait $rp
 }
 # t003's first attempt asks for a pause: answer "continue" once the runner has paused.
@@ -30,7 +30,7 @@ run_and_interrupt() {
     sleep 1
   done ) &
 echo "=== first run: interrupted while t002b's check dispute is judged"
-run_and_interrupt 't002b dispute: session started' --budget-hours 100
+run_and_interrupt 't002b dispute-1: session started' --budget-hours 100
 echo "=== second run: judges the dispute again; paused and resumed during t003's first attempt; interrupted during t003's review"
 run_and_interrupt 't003 verdict-1: session started'
 echo "=== status after interrupt"; git status --short | head; git log --oneline -1
