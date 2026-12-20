@@ -34,7 +34,11 @@ As you work:
   statistics) takes many minutes and is usually wrong. As soon as you
   know what to build (the task and plan say), write a first version, run
   the views it affects, and tune from the measured values: change one
-  thing, run the view, look.
+  thing, run the view, look. The same goes for screen positions (don't
+  work out where your geometry will land in a check's region: build it
+  and look at the annotated screenshot) and for regressions (don't read
+  earlier tasks' `checks.json` to guess which of their measures a change
+  will break: `harness check --all` runs them all in about a minute).
 - **Keep an attempt log** in `tasks/{{ID}}/attempt-log.md`: append a few
   lines whenever you learn something and at least every 30 minutes: what
   you tried, what worked, what didn't and why, which scratch scripts are
@@ -54,7 +58,13 @@ As you work:
   correct result can pass (measured values, what the screenshots show),
   and what the check should say instead. Then stop. A separate session
   judges the dispute and corrects the check if you are right (once per
-  task); if not, you get its reasons and the attempt counts.
+  task); if not, you get its reasons and the attempt counts. **Dispute
+  as soon as you see it**: once a screenshot or zoomed crop shows that a
+  region doesn't cover the feature (it sits on another part, or the wrong
+  one of several), or a check demands something the task's words don't
+  (a different label, an extra part), stop tuning. Making the feature
+  brighter, bigger or stronger than the task means, or changing what it
+  says, to get past such a check is bending it.
 - **The same goes for an earlier task's regression measure** that this
   task's feature, built as described, makes fail because it changes what
   the measure looks at (it measured a placeholder this task replaces, or
