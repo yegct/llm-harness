@@ -479,9 +479,11 @@ knowing). Every session reads it.
 - **Facts only. Never write anything that lowers the bar** ("the checks
   are too strict, aim lower" is not a lesson).
 
-The file must stay under {{LESSONS_CAP}} characters. **An update that
-makes it longer is discarded whole**, so prune as you add: remove what is
-no longer true or useful.
+The file must stay under {{LESSONS_CAP}} characters. Adding lessons is
+fine while it stays under that; **a version over {{LESSONS_CAP}}
+characters is discarded whole** (the previous version is kept), so as it
+nears the limit, prune as you add: remove what is no longer true or
+useful.
 
 ## questions.md
 
