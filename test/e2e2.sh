@@ -41,7 +41,7 @@ resume
 echo "=== fifth run, by harness resume (after the stop note)"
 resume
 rm -f /tmp/.fake2-t003-review-$$
-# archive/ is locked (mode 000); open it, and unpack each archived run's .tar.xz.
+# archive/ is locked (mode 050: closed to its owner); open it, and unpack each archived run's .tar.xz.
 archmode=$(stat -c %a archive 2>/dev/null); chmod 700 archive 2>/dev/null
 for t in archive/*.tar.xz; do [ -e "$t" ] || continue; tar -xf "$t" -C archive && rm "$t"; done
 fails=0
@@ -63,5 +63,5 @@ expect "the redo note, found at the restart in the middle of t003 (checks locked
 expect "a dispute interrupted while judged is judged again at the restart, not the attempt redone; nothing held stays behind" "grep -q 'is judged again (the implementation is the one set aside)' archive/model-run-1/logs/runner.log && [ \$(grep -c 't002b implement-1: session started' archive/model-run-1/logs/runner.log) -eq 2 ] && allstate | grep -qP 't002b\tdispute\tn=1;decision=rejected' && ! git log --all --format=%s | grep -q 'held during the dispute' && [ -z \"\$(git for-each-ref refs/harness/held-dispute)\" ]"
 expect "harness resume continued with the recorded models; every restart kept the budget given at the start" "allstate | grep -P '\tresumed\tmodel=fake/model;think=fake/model;harness=[^;]*;budget=100\$' >/dev/null && [ \$(grep -c 'Budget: 100 h, as given with --budget-hours' archive/model-run-1/logs/runner.log) -eq 4 ] && grep -q 'finished' run/state.tsv"
 expect "pushed" "[ \"\$(git rev-parse HEAD)\" = \"\$(git -C $W/origin2.git rev-parse model/run-1)\" ]"
-expect "archive locked" "[ \"$archmode\" = 0 ]"
+expect "archive locked" "[ \"$archmode\" = 50 ]"
 echo "e2e2: $fails failure(s)"

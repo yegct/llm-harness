@@ -32,6 +32,33 @@ you$ sudo chmod 750 /home/vibe
 To work as `vibe` (for example to start a run): `sudo -iu vibe`. Check
 that it can't read your home folder: `vibe$ ls ~you` should be refused.
 
+Optionally, let your own account read `vibe`'s projects (run logs, task
+files, archives), to look into a run without switching users. It is
+read-only and covers `~vibe/projects` only: the rest of `vibe`'s home
+holds its keys and stays closed, and `vibe` gets nothing of yours.
+
+```bash
+you$ sudo -u vibe mkdir -p /home/vibe/projects
+you$ sudo find /home/vibe -mindepth 1 -maxdepth 1 ! -name projects \
+       ! -type l -exec chmod o-rwx {} +
+you$ sudo setfacl -m u:$USER:--x /home/vibe        # pass through, not list
+you$ sudo setfacl -R -m u:$USER:rX,d:u:$USER:rX /home/vibe/projects
+```
+
+The `find` closes everything else in `vibe`'s home to other users (its
+dotfiles are readable by anyone by default, which the home folder's 750
+used to hide). The second `setfacl` covers what is there now and, through
+the default entry, what runs create later. If projects with an `archive/`
+already exist, run `sudo setfacl -d -m u::rwx,g::rwx,o::r-x
+/home/vibe/projects/*/archive` too: a folder's first default entry copies
+its mode, and a locked archive's would leave the runner unable to add to
+it. The runner keeps `archive/` readable to
+you while it stays closed to `vibe` (see the `archive/` rules below). A
+file created with a 600 mode or moved in from elsewhere isn't covered;
+running the second `setfacl` again fixes that. Check: `ls
+/home/vibe/projects` works; `ls /home/vibe` and `touch
+/home/vibe/projects/x` are refused.
+
 ### 2. Node
 
 The harness needs Node 22 or later on the `PATH` of every user. Copy
@@ -132,7 +159,7 @@ vibe$ node -e 'const fs=require("fs"),f=process.env.HOME+"/.config/opencode/open
 
 (In `*archive*`, `*` matches anything, including `/`. The shell rule
 matches only the command's text, so `ls arch*` still works; the runner also
-locks `archive/` with mode 000, and records any session that reaches for
+locks `archive/` with mode 050 (no access for `vibe`), and records any session that reaches for
 earlier runs in the run report.)
 
 This governs opencode's file tools; the model's shell can still read
