@@ -68,17 +68,25 @@ on.
 - **Only change the files your session's prompt allows.** The runner reverts
   every other change when the session ends. `DESIGN.md`, `project.json`,
   `reference/`, `AGENTS.md`, `run/` and locked checks can never be changed.
-- Throwaway files (experiments, test scripts, notes to yourself) go in
-  `scratch/`. It is never committed and survives between sessions.
+- Throwaway files (experiments, test scripts, notes to yourself, cropped
+  screenshots) go in `scratch/`. It is never committed and survives
+  between sessions. Not in `/tmp/opencode` or elsewhere outside the
+  project: the file-reading tool refuses to open them.
+- The shell tool's `timeout` is in **milliseconds**, not seconds: leave
+  it out (the default is two minutes, enough for `harness check --all`).
+  A `timeout` of `300` moves the command to the background after 0.3 s,
+  and you then have to wait for its output file.
 
 ## References (read-only, local)
 
 - three.js {{THREE_TAG}}: `{{REFS}}/three/` (see its `README.md`). The API
   reference is one Markdown file per class in `docs/api/`; search it with
   `grep`. The official example pages in `examples/` show working code for
-  most features. Your knowledge of three.js may come from older versions:
-  when an API doesn't behave as you expect, check the reference for this
-  version rather than guessing.
+  most features. Its `src/` and `addons/` are symbolic links into the
+  installed library: `find` needs `-L` to look inside them (`grep -r`
+  follows them when given them as arguments). Your knowledge of three.js
+  may come from older versions: when an API doesn't behave as you
+  expect, check the reference for this version rather than guessing.
 - The machine profile: `{{MACHINE}}`. **Read it before writing rendering
   code**: it lists what is verified to work on this GPU and the
   colour-space, tone-mapping and fog behaviour of this three.js version.
