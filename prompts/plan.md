@@ -53,9 +53,11 @@ Write two files, in this order, and change nothing else (except
      tone mapping decide the exact colours, and later tasks change them;
    - **look at where your checks land**: the draft check saves each view
      as `<view>-annotated.png` too, with every region outlined and every
-     pixel check marked and labelled. Open them and make sure each outline
-     covers what its label says (the floor, the object, the shadow if it is
-     already there); move it by looking, not by calculating;
+     pixel check marked and labelled, over a grid in tenths of the view,
+     and an enlarged crop of each small region (`<view>-R<n>-zoom.png`).
+     Open them and make sure each outline covers what its label says (the
+     floor, the object, the shadow if it is already there); move it by
+     looking, reading positions off the grid, not by calculating;
    - **play each view through once as a correct implementation would**:
      one line per action saying where things stand afterwards. Every
      measure in the view must pass in that walk-through. The draft check

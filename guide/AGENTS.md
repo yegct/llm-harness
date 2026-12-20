@@ -331,7 +331,10 @@ Writing good checks:
   bigger region, a different viewpoint, or a probe instead, and **look**:
   every check run also saves `<view>-annotated.png`, the screenshot with
   each region outlined and each pixel check marked, labelled, and coloured
-  by result. Place and adjust regions by looking at those.
+  by result, over a faint grid in tenths of the view (labelled along the
+  top and left edges), and for each small region of the task's own views
+  an enlarged crop, `<view>-R<n>-zoom.png`. Place and adjust regions by
+  looking at those: read positions off the grid.
 - **An effect the build doesn't show yet is the reviewer's to judge.**
   Where a shadow, reflection, highlight or glow will fall depends on the
   implementation, and the draft check can't show it, so any region placed

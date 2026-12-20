@@ -23,8 +23,11 @@ As you work:
   computes and on what scale. Don't read the harness's source code, and
   don't write scripts to re-measure the screenshots:
   `harness check --view <name>` (or `--view a,b` for several) prints every
-  measured value of the views it runs, and the annotated screenshots show them where they are
-  measured.
+  measured value of the views it runs, and the annotated screenshots show
+  them where they are measured, on a grid in tenths of the view. To look
+  closely at a small region, open its `<view>-R<n>-zoom.png`; to look
+  closely at anything else, cropping and enlarging the screenshot into
+  `scratch/` is fine.
 - **Build, then measure; don't predict.** A `harness check --view <name>`
   run takes seconds. Working out by hand or by script what a change will
   do to the measured values (lighting, specular, tone mapping, a probe's

@@ -47,6 +47,8 @@ EOF
 
 out="$($H check 2>&1)"; expect "no current task is a harness error" 'no current task' "$out"
 out="$($H check --draft tasks/t001/checks.json 2>&1)"; expect "draft shows values" 'probe "cube turned 1 radian": 1 ' "$out"; expect "draft result" 'RESULT: DRAFT all measures pass' "$out"
+expect "a small region is enlarged" 'small regions enlarged: scratch/checks/t001/draft/shots/spun-R1-zoom.png' "$out"
+[ -s scratch/checks/t001/draft/shots/spun-R1-zoom.png ] && ok "zoom file written" || bad "zoom file written"
 # Comparisons with another area of the same screenshot: the lit cube against the dark background corner.
 echo '{"views":[{"name":"cmp","actions":[{"step":2}],"regions":[
   {"label":"cube brighter than the corner","x0":0.45,"y0":0.4,"x1":0.55,"y1":0.6,"brighterThan":{"x0":0,"y0":0,"x1":0.1,"y1":0.1,"by":10}},

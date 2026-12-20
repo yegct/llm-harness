@@ -55,6 +55,6 @@ test('the guide and the reviewers\' prompts mention the pictures only when there
   assert.doesNotMatch(fr(false), /reference/);
 
   const v = (r) => prompt('verdict', { ID: 't001', TITLE: 'T', SHOTS: '1. default', RETIREMENTS: '', RETIRED: '', REFERENCE: r, ...timeVars(60) });
-  assert.match(v('- `reference/`: the pictures;\n'), /check measured, if you need to know;\n- `reference\/`: the pictures;\n- `scratch\/`/);
+  assert.match(v('- `reference/`: the pictures;\n'), /enlarge the small regions;\n- `reference\/`: the pictures;\n- `scratch\/`/);
   assert.doesNotMatch(v(''), /reference/);
 });
