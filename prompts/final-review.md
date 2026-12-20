@@ -11,7 +11,8 @@ whether the project is done. This directory contains:
 - screenshots of the current build, attached and in `shots/` (the default
   view,{{#MOBILE}} the phone pass's,{{/MOBILE}} and the views the tasks kept as regression checks:
   one per task first when there are too many to show all), described in
-  `shots.md`;
+  `shots.md`, which numbers them in the order they are attached (the
+  attachments carry no names);
 {{#REFERENCE}}- the owner's reference pictures, attached after the screenshots and in
   `reference/` (listed in `shots.md`);
 {{/REFERENCE}}- `scratch/`: an empty folder for any throwaway files, such as a script
