@@ -96,7 +96,11 @@ here.
   after construction rather than aiming the camera beforehand. With
   `enableDamping`, leftover rotation and pan decay only inside `update()`
   (by `1 - dampingFactor` per call), so pausing `update()` freezes drag
-  inertia, and it carries on when `update()` resumes.
+  inertia, and it carries on when `update()` resumes. `reset()` doesn't
+  clear that leftover either: it restores the saved position and target,
+  then the next updates keep turning the camera away from them. `update()`
+  also clamps the distance to `minDistance` and `maxDistance`, so a camera
+  placed closer than `minDistance` is pushed back along its line of sight.
 - Light intensities are physical units: a `MeshStandardMaterial` diffuse
   response is albedo * irradiance / pi (no legacy-lights scaling), where a
   directional light gives irradiance NdotL * intensity and a hemisphere
@@ -124,9 +128,27 @@ here.
   inside of the far wall. The silhouette barely changes, so the mistake is
   easy to miss. `DoubleSide` hides it: the reversed profile then renders
   exactly like the right one.
+- `CylinderGeometry` puts angle `theta` at x = r sin(theta), z = r cos(theta):
+  theta 0 is +z and PI/2 is +x. A half cylinder from `thetaStart` PI/2 with
+  `thetaLength` PI keeps the z <= 0 half; `thetaStart` PI keeps the x <= 0
+  half.
+- **A transparent (blended) mesh behind a transmissive `MeshPhysicalMaterial`
+  is not seen through it.** The transmission pass renders only opaque
+  objects into the texture the glass samples, and transparent objects are
+  drawn after the glass, failing the depth test against it. An opaque mesh
+  behind the glass does show through it.
+- `CSS2DRenderer.render()` rewrites every label element's inline `display`
+  (to hide labels behind the camera or invisible) and `transform` (its
+  position) on every call. Code that hides, moves or clamps labels itself
+  must do it after each `render()`, or its changes are lost.
 
 ## Performance notes
 
 - Frame time varies by several milliseconds between identical measurements
   on this machine; the harness takes the median of three runs once the
   first comes over half the limit. Leave margin under the frame-time limit.
+- Transmission is affordable here: making about 30 small meshes a
+  transmissive `MeshPhysicalMaterial` took one demo's frame time from 0.8 to
+  3.2 ms at 1920x1200. Most of the cost is the extra render of the opaque
+  objects into the transmission texture, so it grows with the opaque scene
+  more than with the number of glass meshes.

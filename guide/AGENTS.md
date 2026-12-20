@@ -194,7 +194,13 @@ can't be changed. Checks are declarative:
   stay down across later steps), `{"press": "Space"}`, `{"js": "code"}`,
   `{"move": [x, y]}`, `{"click": [x, y]}`, `{"drag": [[x0, y0], [x1, y1]]}`,
   `{"wait": ms}` (real time, only for loading). Key names are
-  KeyboardEvent codes: `KeyA`, `Digit1`, `Space`, `ArrowLeft`, `ShiftLeft`.{{#MOBILE}}
+  KeyboardEvent codes: `KeyA`, `Digit1`, `Space`, `ArrowLeft`, `ShiftLeft`.
+  Positions (`x`, `y`) in every action are fractions of the view from the
+  top left, 0 to 1, as in pixel checks; never pixels. A `js` action runs
+  as a script, not a function body (a top-level `return` is a syntax
+  error), and no frame is drawn after it: code that reads something posed
+  only when a frame renders sees the old pose. A frame is drawn after each
+  `step` and after the last action.{{#MOBILE}}
   In views with a `"device"` only: `{"tap": [x, y]}` (one finger),
   `{"swipe": [[x0, y0], [x1, y1]]}` (one finger sliding, over ten frames),
   `{"pinch": {"at": [x, y], "scale": 2}}` (two fingers spreading, with a
@@ -283,16 +289,17 @@ the `label` of one of its probes, pixels or regions. Each entry needs a
 change, copied word for word (at least three words); the harness refuses a
 quote that isn't there. If no sentence of the task makes the change, the
 task doesn't change what that measure sees: don't retire it. And a
-`reason`, saying how that change makes the measure invalid. There is no
-fixed limit on how many, but each one is judged: this task's check still
-runs every retired measure (shown as "retired by this task: run for the
-reviewer, not counted"), and the reviewer looks at each one's result and
-picture and keeps or rejects it. A rejected retirement counts again, can't
-be retired again, and sends the task back if it fails. So never retire a
-measure just because it fails: retire it because this task changes what it
-sees. The planner writes `retire.json`; it takes effect when the checks are
-locked. The draft check lists the earlier measures that look where this
-task's checks look, from the same viewpoint: decide for each one.
+`reason` (10 to 400 characters), saying how that change makes the measure
+invalid. There is no fixed limit on how many, but each one is judged: this
+task's check still runs every retired measure (shown as "retired by this
+task: run for the reviewer, not counted"), and the reviewer looks at each
+one's result and picture and keeps or rejects it. A rejected retirement
+counts again, can't be retired again, and sends the task back if it fails.
+So never retire a measure just because it fails: retire it because this
+task changes what it sees. The planner writes `retire.json`; it takes
+effect when the checks are locked. The draft check lists the earlier
+measures that look where this task's checks look, from the same viewpoint:
+decide for each one.
 
 Writing good checks:
 
