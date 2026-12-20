@@ -99,13 +99,15 @@ mkdir -p tasks/t002
 echo '{"views":[{"name":"top","actions":[{"drag":[[0.5,0.5],[0.5,0.2]]}],"probes":[{"label":"demo answers","js":"typeof window.__demo.step","equals":"function"}]}]}' > tasks/t002/checks.json
 lock t002
 sed -i 's/cube.rotation.y = simTime \* 0.5;/cube.rotation.y = simTime * 0.25;/' src/main.js
-out="$($H check 2>&1)"; expect "regression view catches a break" 't001-spun.*got 0.5' "$out"; expect "a failing regression suggests a dispute" "NOTE: an earlier task's regression measure fails" "$out"; restore
+out="$($H check 2>&1)"; expect "regression view catches a break" 't001-spun.*got 0.5' "$out"; expect "a failing regression suggests a dispute" "NOTE: an earlier task's regression measure fails" "$out"; expect "a failing regression probe names its task and code" 'probe "cube turned 1 radian": got 0.5, expected >= 0.99 and <= 1.01 \(tasks/t001/checks.json, js: window.__demo.rotation\(\)\)' "$out"; restore
 out="$($H check 2>&1)"; expect "passes again after the fix" 'RESULT: PASS' "$out"
 
 # Planning: earlier measures that look where the draft's checks look, from the same viewpoint.
 echo '{"views":[{"name":"middle","actions":[{"wait":50}],"regions":[{"label":"tower","x0":0.44,"y0":0.38,"x1":0.56,"y1":0.62,"meanMin":[0,0,0]}]},{"name":"aside","query":"cam=other","regions":[{"label":"other","x0":0,"y0":0,"x1":1,"y1":1,"meanMin":[0,0,0]}]}]}' > tasks/t002/draft.json
 out="$($H check --draft tasks/t002/draft.json 2>&1)"
 expect "draft lists an overlapping earlier measure" 't001-spun "cube in the middle": 100% of it is inside middle "tower"' "$out"
+expect "a passing regression view takes one line in a draft" 'View "t001-spun" \(regression\): scratch/checks/t002/draft/shots/t001-spun.png  all [0-9]+ measures pass' "$out"
+grep -E '^  View "' <<<"$out" | head -1 | grep -q '(regression)' && grep -E '^  View "' <<<"$out" | tail -1 | grep -qv '(regression)' && ok "the draft's own views come after the regression views" || bad "the draft's own views come after the regression views ($(grep -E '^  View "' <<<"$out" | cut -c1-40 | tr '\n' '|'))"
 grep -q 'background corner' <<<"$(grep -A3 'Earlier measures that look' <<<"$out")" && bad "a measure from another viewpoint isn't listed" || ok "a measure from another viewpoint isn't listed"
 rm tasks/t002/draft.json
 # Retiring one measure of a kept view: the rest of the view still runs.
