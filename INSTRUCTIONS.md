@@ -606,7 +606,17 @@ wrong). The same goes for a harness problem in the checks.
    the checks and their results, the screenshots and a short change summary
    (no code), and accepts or sends back. It describes each screenshot (named,
    in order) in its own words before it reads the change summary, so the
-   summary can't tell it what to see.
+   summary can't tell it what to see. If the task builds a recognisable
+   object (an animal, a vehicle, a building), it also writes down what the
+   object reads as, whether it is broken (loose pieces, gaps, stray
+   spikes) and, part by part, whether each is shaped like the real thing
+   or still a bare ball, tube or box. The runner draws the conclusion,
+   even if the reviewer accepted: a broken object goes back, and so does
+   one that doesn't read as what the design describes or has two or more
+   bare parts, unless a later task will shape them (the reviewer must
+   quote its words). To make such faults visible, these tasks show the
+   object alone, from four sides, in a **model view** (`model=<name>` in
+   the URL) as well as in its place in the scene.
 4. **Replan**: after an accept (or a skip), a session with the wide view
    updates the worklist and applies your notes. If it runs out of time (or
    its changes are rejected), your notes are handed to the next replanning

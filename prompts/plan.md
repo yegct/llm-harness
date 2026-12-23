@@ -64,6 +64,14 @@ Write two files, in this order, and change nothing else (except
      can't catch measures that contradict each other, because the
      feature's own measures fail anyway. Locked checks that no
      implementation can pass cost the task its one dispute;
+   - **if the task builds or reshapes a recognisable object**, include its
+     model view (`"query": "model=<name>"`; see "Model views" in
+     `AGENTS.md`) and a view of it in its place in the scene. List the
+     parameter in plan.md if the build doesn't have it yet. Keep the model
+     view's measures simple: in each quarter, a region in the middle that
+     `differsFrom` a corner of that quarter by a small amount (the plain
+     background never changes here, so comparing with it is fine). The
+     shape is the reviewer's to judge. It is usually a good view to keep;
    - mark at most two views `"keep": true` to protect this task's work in
      later tasks.{{#MOBILE}}
    - if the task builds touch input, on-screen controls or the layout on a

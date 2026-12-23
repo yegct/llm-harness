@@ -74,6 +74,7 @@ export default async function ({ prompt, message, cwd, step, sh, files }) {
     const sendBack = id === 't002' && /-verdict-1$/.test(cwd);
     // One "Retirement N: keep" line per retirement the runner lists.
     const retired = existsSync(join(cwd, 'retired.md')) ? [...readFileSync(join(cwd, 'retired.md'), 'utf8').matchAll(/^## Retirement (\d+)/gm)].map((x) => `Retirement ${x[1]}: keep\n`).join('') : '';
+    w('shape.md', 'Object: none\n');
     w('verdict.md', sendBack ? 'Verdict: send back\n\nThe flag is set but the cube looks too small.\n' : `Verdict: accept\n\nLooks right (${files.length} screenshots).\nAttached: ${files.map((f) => basename(f)).join(', ')}\n${retired}`);
     return step('judged');
   }

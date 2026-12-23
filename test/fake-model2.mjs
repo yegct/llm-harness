@@ -75,7 +75,7 @@ export default async function ({ prompt, message, cwd, step, sh }) {
       writeFileSync('/tmp/.fake2-t003-review-' + process.env.E2E_RUN_ID, '1');
       await new Promise((r) => setTimeout(r, 12000));
     }
-    w('verdict.md', 'Verdict: accept\n'); return step('ok');
+    w('shape.md', 'Object: none\n'); w('verdict.md', 'Verdict: accept\n'); return step('ok');
   }
   if (/# Session: replan /.test(head)) { w(prompt.match(/Write a few lines in `([^`]+)`/)[1], 'ok\n'); return step('replanned'); }
   if ((m = head.match(/split task (t\d{3})/))) {

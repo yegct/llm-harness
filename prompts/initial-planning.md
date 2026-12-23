@@ -13,6 +13,8 @@ Write two files, and change nothing else:
      fit together, how the test contract is met);
    - the URL parameters you will use for checks (for example to place the
      camera) and what you will expose on `window.__demo`;
+   - which objects get a **model view** (`model=<name>`; see "Model views"
+     in `AGENTS.md`): the ones the design is about, or describes in detail;
    - important technical choices and their reasons;{{#MOBILE}}
    - **phones and tablets** (the demo must work on them too; see "Phones
      and tablets" in `AGENTS.md`): which controls touch gets and how they
@@ -29,7 +31,10 @@ Write two files, and change nothing else:
    checks, implementing, review); aim for 1 to 3 hours, and plan as many
    tasks as the design needs: a handful for a small demo, a few dozen for
    a large one. Each task should be one visible change or one technical
-   step that can be checked on its own.
+   step that can be checked on its own. Build an object that has a model
+   view before the tasks that animate it or add behaviour to it, and name
+   in its task the features `DESIGN.md` gives it, never a lower bar (see
+   "worklist.md" in `AGENTS.md`).
 
    **Don't plan tasks for what the harness does by itself:** it re-runs
    every task's kept views as regression checks on every later task, runs

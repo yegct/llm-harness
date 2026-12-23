@@ -172,6 +172,41 @@ the phone, and checks what it can: the layout, the pixel ratio,
 task that builds touch input or the layout on a phone checks it itself in
 a view with a `"device"` (below).{{/MOBILE}}
 
+## Model views
+
+In the finished scene, an object can be small, dark, seen from one side or
+partly hidden, and its faults go unnoticed. So a task that builds or
+reshapes a **recognisable object** (an animal, a person, a vehicle, a
+building, a machine, a piece of furniture that matters to the design) also
+shows it alone, with the URL parameter `model=<name>`:
+
+- **One screenshot, four pictures**: the object from the front (top left),
+  the side (top right), the back (bottom left) and three-quarter from
+  slightly above (bottom right), each filling most of its quarter. Draw
+  them with four viewports (`setViewport`, `setScissor`).
+- **The object alone**: a plain background that every part of it stands out
+  from (mid-grey suits most; lighter or darker for a grey object), even
+  neutral light bright enough to see every part, an environment map if it
+  has metal. No scene around it, no fog, no post-processing, no text or
+  controls.
+- **The same object the scene uses**, made by the same code, in its rest
+  pose, never a copy made for this view. The test contract holds here too
+  (`ready`, `frame`, `step`). Without the parameter, nothing of this is
+  created.
+
+Not for terrain, water, sky, fire, particles, text or controls, nor for
+small background props: a close view in the scene is enough for those.
+
+**A model view doesn't replace the scene.** It can't show the object's
+size next to other things, how it meets the ground, or how it looks in the
+demo's own light, so the task keeps a view of it in its place as well.
+
+When you build the object, look at its model view early and often: does
+each part have the shape of the real thing, from every side, and is it
+joined to the rest? A head that is a plain ball, or a leg that is a tube
+stuck on the outside of the body, isn't finished, even in a stylised
+design, unless `DESIGN.md` asks for shapes that simple.
+
 ## Checks: tasks/<id>/checks.json
 
 Each task's checks are written in its plan step, tried with
@@ -466,6 +501,12 @@ session's instructions cover that.
   it reverts screenshots a task writes. If earlier work already delivered
   a pending task, drop it; if only part of it is missing, narrow it to
   that part.
+- **A task never lowers the design's bar.** One that builds an object
+  names the features `DESIGN.md` gives it, as the real thing has them ("a
+  long curved neck, a dagger-shaped bill, thin legs with a clear knee").
+  Don't call it "basic", "simple" or "placeholder", and don't say what
+  shapes to build it from. If part of it belongs to a later task, say which
+  part and which task.
 - `Depends on:` is `none` or IDs that are done or listed higher up.
 - Nothing else may be in the file: no preamble, no finished tasks, no
   status.
