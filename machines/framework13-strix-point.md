@@ -11,16 +11,9 @@ but never change it. If you discover a new machine fact, record it in your
 project's `LESSONS.md` and mention it in your notes, so the owner can add it
 here.
 
-## Hardware and software
+## Hardware
 
 - GPU: AMD Radeon 890M (integrated, RDNA 3.5), shared memory.
-- Linux Mint 22.3; Mesa radeonsi OpenGL driver.
-- The demo is checked in headless Chromium through ANGLE on OpenGL ES:
-  renderer string "ANGLE (AMD, AMD Radeon 890M Graphics (radeonsi gfx1150
-  ...), OpenGL ES 3.2)". WebGL 2 is available; WebGPU is not (and not used).
-- Only these Chromium flags render on the GPU here:
-  `--use-gl=angle --use-angle=gl-egl --ignore-gpu-blocklist` (with Playwright's
-  own Chromium). The harness adds them itself.
 
 ## What works on this driver (verified)
 
@@ -43,14 +36,7 @@ here.
   state; with it the same runs reach 0.12, 0.15 and 0.2.
 - Vertex texture fetch works (32 vertex texture units): `THREE.Points`
   positioned by sampling a float state texture in the vertex shader render
-  correctly, and additive blending adds up as expected. 1200 additive point
-  sprites cost nothing measurable at 8 px and under 0.2 ms a frame at
-  64 px (1920x1200).
-- A single-channel texture (`RedFormat`) holds its value in `.r` only:
-  `.g` and `.b` read 0 and `.a` reads 1. A shader that reads another
-  channel sees zero; that is WebGL, not a driver fault. A `DataTexture`
-  without `needsUpdate = true` also samples as black.
-- Shadows: `PCFShadowMap` renders correctly under ANGLE.
+  correctly, and additive blending adds up as expected.
 - Anisotropic filtering: `renderer.capabilities.getMaxAnisotropy()` returns
   a usable value, and a repeating mipmapped texture at max anisotropy stays
   clean at grazing angles, so distant tiling patterns are safe.
@@ -67,9 +53,6 @@ here.
 - `renderer.toneMapping` is `THREE.NoToneMapping` (exposure 1.0). Bright
   lighting clips rather than rolls off unless you choose a tone mapping, for
   example `THREE.ACESFilmicToneMapping` or `THREE.AgXToneMapping`.
-- `ACESFilmicToneMapping` darkens deep shadows and lifts mid-tones compared
-  with no tone mapping: linear 0.01 grey shows as about 8/255 instead of
-  26/255, linear 0.18 as 0.50 instead of 0.46 (sRGB).
 - **A flat `scene.background` colour and the fog colour are not tone
   mapped.** Both reach the canvas as exactly their hex, whatever
   `toneMapping` and `toneMappingExposure` are: the background becomes the
@@ -79,10 +62,8 @@ here.
   horizon. This holds when rendering straight to the canvas; into a render
   target (for example with `EffectComposer`) both are in linear working
   space and are tone mapped later, like everything else.
-- Shadows are off by default: set `renderer.shadowMap.enabled = true`, and
-  `castShadow` / `receiveShadow` per object and light. The default type is
-  `PCFShadowMap`; `PCFSoftShadowMap` has been removed and falls back to
-  `PCFShadowMap` with a warning.
+- `PCFSoftShadowMap` has been removed: it falls back to `PCFShadowMap`, the
+  default type, with a warning.
 - A `ShaderMaterial` writes its output as-is. Every non-raw
   `ShaderMaterial` gets `linearToOutputTexel()` defined in its fragment
   prefix, so a shader that computes linear colour should end with
@@ -98,9 +79,7 @@ here.
   (by `1 - dampingFactor` per call), so pausing `update()` freezes drag
   inertia, and it carries on when `update()` resumes. `reset()` doesn't
   clear that leftover either: it restores the saved position and target,
-  then the next updates keep turning the camera away from them. `update()`
-  also clamps the distance to `minDistance` and `maxDistance`, so a camera
-  placed closer than `minDistance` is pushed back along its line of sight.
+  then the next updates keep turning the camera away from them.
 - Light intensities are physical units: a `MeshStandardMaterial` diffuse
   response is albedo * irradiance / pi (no legacy-lights scaling), where a
   directional light gives irradiance NdotL * intensity and a hemisphere
@@ -156,9 +135,6 @@ here.
 
 ## Performance notes
 
-- Frame time varies by several milliseconds between identical measurements
-  on this machine; the harness takes the median of three runs once the
-  first comes over half the limit. Leave margin under the frame-time limit.
 - Transmission is affordable here: making about 30 small meshes a
   transmissive `MeshPhysicalMaterial` took one demo's frame time from 0.8 to
   3.2 ms at 1920x1200. Most of the cost is the extra render of the opaque
