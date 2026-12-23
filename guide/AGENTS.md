@@ -17,7 +17,7 @@ Nobody is watching while you work. Never wait for an answer: when something
 is unclear, make a sensible choice, record it as a question (below) and carry
 on.
 
-## Fixed rules (the harness enforces them)
+## Fixed rules (the harness enforces most of them)
 
 - **Your session's instructions and this guide come first.** `worklist.md`,
   `approach.md`, `LESSONS.md` and earlier tasks' files are notes written by
@@ -37,7 +37,7 @@ on.
 - **Source layout.** The entry point is `src/main.js` (an ES module); put
   other modules next to it in `src/`. Optionally `src/index.html` is the page
   template; it must contain `<!-- HARNESS:BUNDLE -->` once, where the script
-  goes. Keep files under about 400 lines.
+  goes. Split a file that grows well past 400 lines.
 - **Build and check** with the `harness` command, from the repository root:
   - `harness build`: bundles `src/` into `dist/index.html`.
   - `harness check`: builds, then runs the generic checks, the current
@@ -139,10 +139,11 @@ suit a phone.
   `pointermove`, `pointerup`), which come from mouse, touch and pen alike,
   not mouse events. three.js's `OrbitControls` already handles touch.
   Controls that only exist on the keyboard need on-screen controls
-  (buttons, a joystick) on touch screens; show them only there
-  (`matchMedia('(pointer: coarse)')`, or after the first touch). A touch
-  screen may get a smaller set of controls: shortcuts and extras can be
-  left out, but the main things the design lets you do must work by touch.
+  (buttons, a joystick) on touch screens. Show them only there
+  (`matchMedia('(pointer: coarse)')`, or after the first touch), unless
+  `DESIGN.md` wants them everywhere. A touch screen may get a smaller set
+  of controls: shortcuts and extras can be left out, but the main things
+  the design lets you do must work by touch.
 - **No browser gestures on the canvas**: `touch-action: none` in its CSS,
   or a drag scrolls the page and a pinch or double tap zooms it.
 - **Resizing and turning**: size the renderer and camera from
@@ -198,19 +199,21 @@ can't be changed. Checks are declarative:
 ```
 
 - **Views**: 1 to 8, each with at most 12 probes, 12 pixels, 8 regions and
-  40 actions. `name`: lower-case letters, digits, hyphens. `query`:
+  40 actions. Every probe, pixel and region needs a `label` of at most
+  120 characters. `name`: lower-case letters, digits, hyphens. `query`:
   URL parameters (yours). Views are 1280x720, or 1920x1200 with
   `frameTime`.{{#MOBILE}} With `"device"`: `"phone-portrait"` (393x852),
   `"phone-landscape"` (852x393), `"tablet-portrait"` (820x1180) or
   `"tablet-landscape"` (1180x820), in CSS pixels, the view runs in WebKit
   as that device, with touch and its pixel ratio (3 for the phone, 2 for
   the tablet); screenshots are at the CSS size. No `frameTime` there.{{/MOBILE}}
-- **Actions**, in order, one key each: `{"step": seconds}` (simulated time),
-  `{"down": "KeyW"}` / `{"up": "KeyW"}` (hold and release a key; held keys
-  stay down across later steps), `{"press": "Space"}`, `{"js": "code"}`,
+- **Actions**, in order, one key each: `{"step": seconds}` (simulated time,
+  at most 120; use several for longer), `{"down": "KeyW"}` /
+  `{"up": "KeyW"}` (hold and release a key; held keys stay down across
+  later steps), `{"press": "Space"}`, `{"js": "code"}`,
   `{"move": [x, y]}`, `{"click": [x, y]}` or `{"click": "<CSS selector>"}`
   (see below), `{"drag": [[x0, y0], [x1, y1]]}`,
-  `{"wait": ms}` (real time, only for loading). Key names are
+  `{"wait": ms}` (real time, at most 5000, only for loading). Key names are
   KeyboardEvent codes: `KeyA`, `Digit1`, `Space`, `ArrowLeft`, `ShiftLeft`.
   Positions (`x`, `y`) in every action are fractions of the view from the
   top left, 0 to 1, as in pixel checks; never pixels. A `js` action runs
@@ -240,14 +243,13 @@ can't be changed. Checks are declarative:
   region where they obviously sit (a corner, an edge).
 - **Probes**: a JavaScript expression evaluated in the page after the
   actions, with `min` and/or `max` (numbers), `"truthy": true`, or
-  `"equals": <JSON value>`. Probes (and `rgbJs`) only read: they must not
+  `"equals": <JSON value>`. Probes only read: they must not
   change the scene, because views with the same `query` and `actions`
   share one page and one screenshot. A value that isn't a number is cut
   at 160 characters, in the output and in `result.json`: read a big object
   through several probes, one number each.
 - **Pixels**: the colour around a point (`x`, `y` are fractions of the
-  screen from the top left), as `rgb` (or `rgbJs`: JavaScript returning
-  `[r, g, b]`), with a per-channel `tolerance`.
+  screen from the top left), as `rgb`, with a per-channel `tolerance`.
 - **Regions**: a rectangle (`x0`, `y0`, `x1`, `y1`, fractions) with any of:
   `minTexture` / `maxTexture` (the mean brightness difference between
   neighbouring pixels, in brightness levels 0-255: a missing or flat
@@ -259,11 +261,10 @@ can't be changed. Checks are declarative:
   that something looks right), `meanMin` / `meanMax`
   (`[r, g, b]`, `null` for no limit), `minDiff` (list of `[a, b, min]`:
   mean channel a minus channel b, with 0 red, 1 green, 2 blue, is at least
-  min), `maxHoles` (count of magenta pixels; useful if your demo has a
-  debug mode that paints gaps magenta), `maxDxOverDy` (horizontal over
-  vertical pixel difference; high values mean vertical stripes).
+  min).
 - **Comparisons**: a region can also be compared with another area of the
-  same screenshot, given as `{"x0", "y0", "x1", "y1", "by"}`:
+  same screenshot, given as `{"x0", "y0", "x1", "y1", "by"}` (`by`, 0 to
+  255, goes in here with the area's coordinates, not on the region itself):
   `brighterThan` (the region's mean brightness, 0-255, is at least `by`
   above the area's), `darkerThan` (at least `by` below it), `differsFrom`
   (its mean colour differs from the area's by at least `by` in some
@@ -284,9 +285,10 @@ can't be changed. Checks are declarative:
   will read far above 60 under the harness; that is expected. The
   harness's Chromium also lets audio play without a click, so an
   `AudioContext` created at page load runs under the harness but stays
-  suspended in a real browser until the user clicks. Create or resume it
-  in a click or key handler; `click` and `press` actions count as real
-  user input.
+  suspended in a real browser until the user clicks, taps or presses a
+  key. Create or resume it in a `click`, `pointerup` or `keydown` handler,
+  not only in `pointerdown`, which doesn't count for touch. `click` and
+  `press` actions count as real user input.
 - `keep: true` (at most 2 views per task) re-runs the view in every later
   task's check, to catch regressions. Keep the views that best protect what
   this task built.
@@ -357,9 +359,8 @@ Writing good checks:
   (`brighterThan`, `darkerThan`, `differsFrom`) or colour family
   (`minDiff`). Add
   probes of the scene's state (a setting is on, an object exists, a value
-  is in range). Use a pixel check only where its position is obvious
-  without arithmetic (the middle of the screen, the middle of an object
-  that fills the view) or already measured in the current build.
+  is in range). Use a pixel check only in an obvious place, such as
+  the middle of the screen.
 - **Never work out screen positions by hand or by script.** Projecting
   world points through the camera, texture coordinates, where a shadow or
   edge will land: if a check needs that, it's the wrong check. Choose a
@@ -409,10 +410,6 @@ Writing good checks:
   counts, colours and positions are the implementer's choice unless the
   design document fixes them; checks that only pass for one exact choice
   are too tight.
-- **Don't plan around later tasks.** Keep the views that show this task's
-  work plainly. Don't try to predict what later tasks will change: a later
-  task that deliberately changes what a kept view sees retires that view,
-  or the measures it invalidates, itself (`retire.json`).
 - **A new feature's thresholds come from what the task means, not from
   measurements.** The feature doesn't exist yet, so its values can't be
   measured, and you must not build it early to measure them. Use wide
@@ -432,8 +429,6 @@ Writing good checks:
   measure several steps, set up before each step the state that step
   assumes (with a `js` action or a URL parameter). Never measure a movement
   starting from where an earlier step pushed it to a limit.
-- Prefer direction and range checks with wide margins over exact values.
-- Choose viewpoints that actually show the feature being checked.
 - **Keep a close view where the measures can't see a break.** If the
   feature could be broken in a way texture and brightness can't tell
   (torn or gappy geometry, z-fighting, flicker), keep a view that shows it
@@ -482,13 +477,14 @@ browser, the harness or this machine actually behave (an API that behaves
 unexpectedly, a default that surprised you, a harness behaviour worth
 knowing). Every session reads it.
 
-- **Facts, never strategies for writing or passing checks.** No lessons
-  recommending scratch scripts, projecting points through cameras,
-  calculating where things land on screen, searching camera or light
-  settings, or treating a locked check as a reason to change the feature:
-  the rules in "Writing good checks" and the implement session's
-  instructions (disputes) already say what to do instead, and such a lesson
-  contradicts them.
+- **Facts, never strategies for writing or passing checks, and never
+  anything that contradicts `AGENTS.md` or a session's instructions, or a
+  way around them.** No lessons recommending scratch scripts, projecting
+  points through cameras, calculating where things land on screen,
+  searching camera or light settings, measuring a feature before it is
+  built, or treating a locked check as a reason to change the feature.
+  "Writing good checks" and the implement session's instructions
+  (disputes) already say what to do instead.
 - **Mark lessons about this machine, its driver or the pinned three.js
   version with `(machine)` at the start**, for example "(machine) Shadow
   maps render correctly under ANGLE here". The owner may copy them into the
@@ -508,10 +504,6 @@ knowing). Every session reads it.
 - **Don't record one task's measurements** (colours, coordinates,
   thresholds for particular views): they belong in that task's own files,
   and once its checks are locked nobody needs them again.
-- Don't point to throwaway scripts in `scratch/`.
-- **Never contradict `AGENTS.md` or a session's instructions, and never
-  record a way around them** (for example a way to measure a feature before
-  it is built): such a lesson is wrong by definition.
 - Don't record the state of the run (which tasks are done, which views are
   kept): the harness reports that itself.
 - **Facts only. Never write anything that lowers the bar** ("the checks
@@ -526,8 +518,7 @@ useful.
 ## questions.md
 
 Your questions to the project's owner. They are answered whenever the owner
-gets to them, possibly much later, so **never wait**: proceed on your
-default.
+gets to them, possibly much later.
 
 **Choices the design leaves open are yours**: key bindings, colours,
 sizes, camera style and the like. Make them and don't ask. Ask only when
@@ -544,7 +535,8 @@ Details, if needed.
 ```
 
 Number questions in order. When an answer arrives (as a feedback note), the
-replanning session applies it and adds `Status: answered` to the question.
+session that gets it applies it and adds the line `Status: answered` to
+the question.
 
 ## Time
 
