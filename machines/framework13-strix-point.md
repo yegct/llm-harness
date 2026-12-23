@@ -132,6 +132,18 @@ here.
   theta 0 is +z and PI/2 is +x. A half cylinder from `thetaStart` PI/2 with
   `thetaLength` PI keeps the z <= 0 half; `thetaStart` PI keeps the x <= 0
   half.
+- **`ExtrudeGeometry` bevels by default, and the bevel adds to the size.**
+  z runs from -`bevelThickness` to `depth` + `bevelThickness`, and the
+  outline grows by `bevelSize` on every side. With the defaults (0.2 and
+  0.1) a 1 x 1 shape of depth 1 comes out 1.2 x 1.2 x 1.4, which swamps
+  small parts. Set `bevelEnabled: false` or give both sizes, and tell the
+  front from the back by the middle, `depth / 2`, not by 0 and `depth`.
+- **`Raycaster` and `Box3.setFromObject()` don't update the parents'
+  matrices**, and neither does `object.updateMatrixWorld()`, even with
+  `true`. If a parent has moved since the last rendered frame, the ray
+  misses and the box is in the old place. Call
+  `object.updateWorldMatrix(true, true)` first. `getWorldPosition()` does
+  update the parents itself.
 - **A transparent (blended) mesh behind a transmissive `MeshPhysicalMaterial`
   is not seen through it.** The transmission pass renders only opaque
   objects into the texture the glass samples, and transparent objects are

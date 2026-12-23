@@ -53,7 +53,10 @@ on.
     rotating selection); `--all` runs every one. **Run it once before you
     finish**: the runner's own check always runs them all.
   - `harness check --draft <file>`: try checks before they are locked (plan
-    step).
+    step). The default view and the same sample of regression views run too.
+  - Each run replaces the screenshots of the last run of its kind (plain,
+    `--view` or `--draft`). To compare several views, run them together;
+    to compare before and after, copy the first ones into `scratch/`.
   - `harness time`: how much of this session's time is used.
 - **Don't run git commands that change anything** (no commit, reset,
   checkout, stash). The runner commits. Read-only git (`git log`,
@@ -150,8 +153,12 @@ suit a phone.
   wide). Text and buttons on screen must fit too.
 - **Pixel ratio**: `renderer.setPixelRatio(Math.min(devicePixelRatio, 2))`.
   Phones report 3, and 9 times the pixels is far too slow for them.
-- **Sound** must also start from a tap (`pointerdown` or `touchend`), not
-  only from a click or key: Safari keeps audio silent until then.
+- **Sound**: create or resume the `AudioContext` in `pointerup`, `touchend`
+  or `click` (and `keydown`). **Never only in `pointerdown`**: a touch
+  `pointerdown` doesn't count as a user gesture, so the context stays
+  suspended and the phone silent. No check can show this, because the
+  harness's Chromium always lets audio play. `resume()` takes effect later:
+  don't decide anything from `state` right after calling it.
 - **The page**: a custom `src/index.html` keeps
   `<meta name="viewport" content="width=device-width, initial-scale=1">`,
   and nothing may stick out past the window (the page must not scroll).
@@ -179,7 +186,7 @@ can't be changed. Checks are declarative:
       "actions": [ {"down": "KeyW"}, {"step": 3}, {"up": "KeyW"} ],
       "probes":  [ {"label": "camera moved forward", "js": "window.__demo.camera().z", "max": -10} ],
       "pixels":  [ {"label": "sky at the top is blue", "x": 0.5, "y": 0.05, "rgb": [90, 140, 220], "tolerance": 40} ],
-      "regions": [ {"label": "ground is drawn and textured", "x0": 0, "y0": 0.6, "x1": 1, "y1": 1,
+      "regions": [ {"label": "ground is drawn, greenish", "x0": 0, "y0": 0.6, "x1": 1, "y1": 1,
                     "minTexture": 0.05, "minDiff": [[0, 2, 0]]},
                    {"label": "lit window brighter than the wall beside it", "x0": 0.45, "y0": 0.3, "x1": 0.55, "y1": 0.4,
                     "brighterThan": {"x0": 0.3, "y0": 0.3, "x1": 0.42, "y1": 0.4, "by": 30}} ],
@@ -190,7 +197,8 @@ can't be changed. Checks are declarative:
 }
 ```
 
-- **Views**: 1 to 8. `name`: lower-case letters, digits, hyphens. `query`:
+- **Views**: 1 to 8, each with at most 12 probes, 12 pixels, 8 regions and
+  40 actions. `name`: lower-case letters, digits, hyphens. `query`:
   URL parameters (yours). Views are 1280x720, or 1920x1200 with
   `frameTime`.{{#MOBILE}} With `"device"`: `"phone-portrait"` (393x852),
   `"phone-landscape"` (852x393), `"tablet-portrait"` (820x1180) or
@@ -209,7 +217,8 @@ can't be changed. Checks are declarative:
   as a script, not a function body (a top-level `return` is a syntax
   error), and no frame is drawn after it: code that reads something posed
   only when a frame renders sees the old pose. A frame is drawn after each
-  `step` and after the last action.{{#MOBILE}}
+  `step` and after the last action. An action that fails is reported, and
+  the rest of the view still runs.{{#MOBILE}}
   In views with a `"device"` only: `{"tap": [x, y]}` or
   `{"tap": "<CSS selector>"}` (one finger),
   `{"swipe": [[x0, y0], [x1, y1]]}` (one finger sliding, over ten frames),
@@ -233,16 +242,21 @@ can't be changed. Checks are declarative:
   actions, with `min` and/or `max` (numbers), `"truthy": true`, or
   `"equals": <JSON value>`. Probes (and `rgbJs`) only read: they must not
   change the scene, because views with the same `query` and `actions`
-  share one page and one screenshot.
+  share one page and one screenshot. A value that isn't a number is cut
+  at 160 characters, in the output and in `result.json`: read a big object
+  through several probes, one number each.
 - **Pixels**: the colour around a point (`x`, `y` are fractions of the
   screen from the top left), as `rgb` (or `rgbJs`: JavaScript returning
   `[r, g, b]`), with a per-channel `tolerance`.
 - **Regions**: a rectangle (`x0`, `y0`, `x1`, `y1`, fractions) with any of:
   `minTexture` / `maxTexture` (the mean brightness difference between
   neighbouring pixels, in brightness levels 0-255: a missing or flat
-  surface scores near 0, detailed surfaces 0.1 and up; noise, gaps, loose
-  triangles and flicker score high too, so texture shows that something
-  detailed is there, never that it looks right), `meanMin` / `meanMax`
+  surface scores near 0, smooth shading and gradients about 0.1 to 1.3,
+  visibly detailed surfaces mostly 1 to 6, less in the dark. A minimum
+  such as 0.05 therefore shows that something is drawn, not that it has
+  detail; the ranges overlap, so leave the detail to the reviewer. Noise,
+  gaps, loose triangles and flicker score high too: texture never shows
+  that something looks right), `meanMin` / `meanMax`
   (`[r, g, b]`, `null` for no limit), `minDiff` (list of `[a, b, min]`:
   mean channel a minus channel b, with 0 red, 1 green, 2 blue, is at least
   min), `maxHoles` (count of magenta pixels; useful if your demo has a
@@ -350,11 +364,12 @@ Writing good checks:
   world points through the camera, texture coordinates, where a shadow or
   edge will land: if a check needs that, it's the wrong check. Choose a
   bigger region, a different viewpoint, or a probe instead, and **look**:
-  every check run also saves `<view>-annotated.png`, the screenshot with
-  each region outlined and each pixel check marked, labelled, and coloured
-  by result, over a faint grid in tenths of the view (labelled along the
-  top and left edges), and for each small region of the task's own views
-  an enlarged crop, `<view>-R<n>-zoom.png`. Place and adjust regions by
+  for every view with a region or pixel check, a check run also saves
+  `<view>-annotated.png`, the screenshot with each region outlined and
+  each pixel check marked, labelled, and coloured by result, over a faint
+  grid in tenths of the view (labelled along the top and left edges), and
+  for each small region of the task's own views an enlarged crop,
+  `<view>-R<n>-zoom.png`. Place and adjust regions by
   looking at those: read positions off the grid.
 - **An effect the build doesn't show yet is the reviewer's to judge.**
   Where a shadow, reflection, highlight or glow will fall depends on the
