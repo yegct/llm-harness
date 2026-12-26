@@ -57,9 +57,9 @@ test('only whole notes are taken from the inbox, into feedback/', () => {
 });
 
 test('control notes, budget and growth changes, and answers are recognised', () => {
-  assert.deepEqual(parseNote('continue budget +40h growth 3x\n'), { control: 'continue', budgetAddHours: 40, growthFactor: 3, redoFrom: null, about: null, answer: null, text: '' });
+  assert.deepEqual(parseNote('continue budget +40h growth 3x\n'), { control: 'continue', budgetAddHours: 40, growthFactor: 3, redoFrom: null, guide: null, about: null, answer: null, text: '' });
   assert.equal(parseNote('\nwrap up').control, 'wrap-up');
-  assert.deepEqual(parseNote('answer: Q003\nUse metres.'), { control: null, budgetAddHours: null, growthFactor: null, redoFrom: null, about: null, answer: 'Q003', text: 'Use metres.' });
+  assert.deepEqual(parseNote('answer: Q003\nUse metres.'), { control: null, budgetAddHours: null, growthFactor: null, redoFrom: null, guide: null, about: null, answer: 'Q003', text: 'Use metres.' });
 });
 
 test('answered questions are not open', () => {

@@ -13,6 +13,7 @@ below), the locked checks in `tasks/{{ID}}/checks.json`, and the dispute:
 The dispute, `tasks/{{ID}}/check-dispute-{{N}}.md`:
 
 {{DISPUTE}}
+{{GUIDANCE}}
 
 The checks were just run against the implementer's work (still in `src/`):
 

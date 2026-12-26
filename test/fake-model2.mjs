@@ -1,8 +1,9 @@
 // fake-model2.mjs - a second scripted model, for the runner's less common
 // paths: the guard (forbidden edits and commits), banking, the time limit
-// and an immediate split, a rewind requested by a note, a stop note, a pause
-// in the middle of a session, and resuming after an interrupt, during a
-// review and during a check dispute (driven by test/e2e2.sh).
+// and a split decided by the rethink, guidance sent to a session as it
+// works, a rewind requested by a note, a stop note, a pause in the middle of
+// a session, and resuming after an interrupt, during a review and during a
+// check dispute (driven by test/e2e2.sh).
 import { readFileSync, writeFileSync, mkdirSync, existsSync, cpSync, appendFileSync, utimesSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -53,6 +54,14 @@ export default async function ({ prompt, message, cwd, step, sh }) {
       for (let i = 0; i < 120; i++) { await new Promise((r) => setTimeout(r, 500)); step(`working, step ${i + 1}`); }
       return step('never paused');
     }
+    // t002a's first attempt gets guidance from the owner while it works: the
+    // runner stops it after a step and carries on with the note.
+    if (id === 't002a' && once('guide-note')) {
+      note('guide.md', 'guide t002a\nSet the flag at the end of main.js.\n');
+      for (let i = 0; i < 120; i++) { await new Promise((r) => setTimeout(r, 500)); step(`working, step ${i + 1}`); }
+      return step('never guided');
+    }
+    if (/sent guidance for this task/.test(message)) w(`scratch/guided-${id}`, `${process.argv.join(' ')}\n${message}\n`);
     if (/You were paused/.test(message)) w(`scratch/resumed-${id}`, `${process.argv.join(' ')}\n`);
     appendFileSync(join(cwd, 'src/main.js'), `\nwindow.__demo.${id} = true;\n`);
     if (id === 't003' && once('redo-note')) note('redo.md', 'redo from t002a\nabout: t002a\nRedo the second step.\n');
@@ -78,6 +87,7 @@ export default async function ({ prompt, message, cwd, step, sh }) {
     w('shape.md', 'Object: none\n'); w('verdict.md', 'Verdict: accept\n'); return step('ok');
   }
   if (/# Session: replan /.test(head)) { w(prompt.match(/Write a few lines in `([^`]+)`/)[1], 'ok\n'); return step('replanned'); }
+  if ((m = head.match(/rethink task (t\d{3})/))) { w(`tasks/${m[1]}/rethink.md`, 'Decision: split\n\nToo slow in one go.\n'); return step('rethought'); }
   if ((m = head.match(/split task (t\d{3})/))) {
     const id = m[1];
     const wl = readFileSync(join(cwd, 'worklist.md'), 'utf8');

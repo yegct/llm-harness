@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { noteTemplate, cleanNote, noteName, writeNote, findEditor, SCISSORS } from '../lib/watch-notes.mjs';
 import { parseNote, takeNotes } from '../lib/inbox.mjs';
-import { loadData, render } from '../lib/watch.mjs';
+import { loadData, render, inboxLines, paint } from '../lib/watch.mjs';
 
 const HARNESS = new URL('../bin/harness', import.meta.url).pathname;
 const SCRIPT = execFileSync('sh', ['-c', 'command -v script'], { encoding: 'utf8' }).trim();
@@ -80,7 +80,7 @@ test('the Inbox screen lists open questions in full and waiting notes', () => {
   assert.doesNotMatch(text, /Q001/);
   assert.match(text, /fog\.md {2}\d+ s old {2}about: general/);
   assert.doesNotMatch(text, /half/);
-  assert.match(text, /a answer · n note · p pause · c continue · w wrap up · s stop/);
+  assert.match(text, /a answer · n note · g guide · p pause · c continue · w wrap up · s stop/);
   assert.match(text, /2 open questions · 1 note waiting/);
 });
 
@@ -116,6 +116,51 @@ test('in a terminal: answer a question in the editor, then send stop after a y',
   assert.equal(readFileSync(join(root, 'inbox', stop), 'utf8'), 'stop\n');
   assert.match(r.out, /Nothing sent\./, 'the first s was answered n');
   assert.match(r.out, /Wrote inbox\/\S+-stop\.md/);
+});
+
+// t013a in progress, with these further events.
+function guided(root, ...events) {
+  writeFileSync(join(root, 'run', 'state.tsv'), ['started\test=1;title=Swells', 'locked\tx', ...events].map((e) => `2026-12-26T10:00:00Z\tt013a\t${e}\n`).join(''));
+}
+
+test('the Inbox screen shows what became of guidance for the task in progress', () => {
+  const root = project();
+  const inbox = () => inboxLines(loadData(root), paint(false), Date.parse('2026-12-26T10:05:00Z')).join('\n');
+  assert.equal(loadData(root).guidance, null);
+  assert.match(inbox(), /g {2}guide the task in progress \(none now/);
+  guided(root, 'guided\tduring=implement-1;file=my fog.md', 'guidance\tfile=001-my-fog.md', 'guidance\tfile=002-later.md');
+  writeFileSync(join(root, 'inbox', 'new.md'), 'guide t013a\nCalmer.\n');
+  writeFileSync(join(root, 'inbox', 'sky.md'), 'about: general\nGrey.\n');
+  const text = inbox();
+  assert.match(text, /guidance for t013a, the task in progress/);
+  assert.match(text, /my fog\.md {2}given to the model 5 min ago, during implement-1/);
+  assert.doesNotMatch(text, /001-my-fog/, 'the same note, filed: not listed twice');
+  assert.match(text, /002-later\.md {2}taken 5 min ago, for every session of t013a/);
+  assert.match(text, /new\.md {2}waiting: goes to the model after its current step/);
+  assert.match(text, /Other notes waiting[^\n]*\n {2}sky\.md [^\n]*\n\n/, 'listed once');
+  // Not once it has ended, nor while its checks are being planned.
+  guided(root, 'accepted\tattempt=1');
+  assert.equal(loadData(root).guidance, null);
+  writeFileSync(join(root, 'run', 'state.tsv'), '2026-12-26T10:00:00Z\tt013a\tstarted\tx\n');
+  assert.equal(loadData(root).guidance, null);
+});
+
+test('in a terminal: g guides the task in progress, and is refused when there is none', { timeout: 30000 }, async () => {
+  const bin = mkdtempSync(join(tmpdir(), 'editor-'));
+  const editor = join(bin, 'fake-editor');
+  writeFileSync(editor, '#!/bin/sh\nsed -i "2s/^$/Calmer swells./" "$1"\n');
+  chmodSync(editor, 0o755);
+  const root = project(), none = project();
+  guided(root);
+  const [r, r0] = await Promise.all([root, none].map((x) => runWatch(x, { EDITOR: editor }, ['5', 'g', 'q'])));
+  const notes = readdirSync(join(root, 'inbox')).filter((f) => f !== 'README.md');
+  assert.equal(notes.length, 1); assert.match(notes[0], /-guide-t013a\.md$/);
+  const text = readFileSync(join(root, 'inbox', notes[0]), 'utf8');
+  assert.equal(text, 'guide t013a\nCalmer swells.\n');
+  assert.equal(parseNote(text).guide, 't013a');
+  assert.match(r.out, /t013a gets it after the/);
+  assert.deepEqual(readdirSync(join(none, 'inbox')), ['README.md']);
+  assert.match(r0.out, /No task can be guided right now/);
 });
 
 test('in a terminal: p sends pause after a y', { timeout: 30000 }, async () => {

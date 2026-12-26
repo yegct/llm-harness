@@ -43,7 +43,7 @@ expect() { if eval "$2"; then echo "ok   $1"; else echo "FAIL $1"; fails=$((fail
 expect "finished" "grep -q 'finished' run/state.tsv"
 expect "t001 t002 t003a t004 t005 accepted" "[ \$(grep -cP '\taccepted\t' run/state.tsv) -eq 5 ]"
 expect "t002 sent back once" "grep -q 't002.verdict.n=1;result=send-back' run/state.tsv"
-expect "t003 split" "grep -qP 't003\tsplit' run/state.tsv"
+expect "t003 split, after a rethink and a third attempt" "[ \"\$(grep -oP '\tt003\t(rethink|split|attempt-ended)(?=\t)' run/state.tsv | cut -f3 | tr '\n' ' ')\" = 'attempt-ended attempt-ended rethink attempt-ended split ' ]"
 expect "t003b skipped after rethink" "grep -qP 't003b\tskipped' run/state.tsv"
 expect "note sent during the pause after planning reached a replanning before t001 was planned" "grep -q 'keep the background dark' archive/model-run-1/logs/run/replan-1/replan-prompt.md && grep -q 'replan for new notes' archive/model-run-1/logs/run/replan-1/replan-prompt.md && [ \$(grep -nP '^[^\t]*\t-\treplanned\tboundary=1;' run/state.tsv | cut -d: -f1) -lt \$(grep -nP '\tt001\tstarted\t' run/state.tsv | cut -d: -f1) ]"
 expect "growth pause and resume" "grep -q 'resumed.after=growth' run/state.tsv"

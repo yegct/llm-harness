@@ -8,8 +8,9 @@
 //   handed to t001's replanning, which adds t004. t004's plan locks a wrong check; the implementer disputes it, the
 //   dispute is upheld (its first correction is invalid, so the judge is asked again) and the corrected check passes.
 //   t002 passes but is sent back once, then accepted.
-//   t003 fails twice and is split into t003a and t003b; t003a passes;
-//   t003b fails twice, the rethink changes approach, it fails again: skipped.
+//   t003 fails twice, the rethink changes approach, it fails again and is
+//   split into t003a and t003b; t003a passes; t003b goes the same way, but
+//   as a piece it is skipped in the end.
 //   Final review round 1 adds t005; round 2 says done. Showcase: two views.
 //   Reopened for a tweak (t006): its final review says done at once.
 import { readFileSync, writeFileSync, mkdirSync, existsSync, cpSync, appendFileSync } from 'node:fs';

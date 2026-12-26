@@ -1,17 +1,23 @@
 # Session: split task {{ID}}
 
-Task **{{ID}}: {{TITLE}}** has failed: {{REASON}}. It is probably too big
-or too risky to do in one go. Your job is to split it into **2 to 5 smaller
+Task **{{ID}}: {{TITLE}}** has failed: {{REASON}}. It is too big or too
+risky to do in one go. Your job is to split it into **2 to 5 smaller
 pieces**. Read `AGENTS.md` first, then `DESIGN.md`, `approach.md`,
-`LESSONS.md`, `worklist.md`, and in `tasks/{{ID}}/` the plan, the attempt
-log and any verdicts. They tell you what was tried and what went wrong.
+`LESSONS.md`, `worklist.md`, and in `tasks/{{ID}}/` the rethink
+(`rethink.md`), the plan, the attempt log and any verdicts. They tell you
+what was tried and what went wrong.
+{{GUIDANCE}}
 
-**Don't diagnose the failure.** You are cutting the task into smaller
-steps, not fixing the attempt: a few minutes on where the attempts got
-stuck and which parts worked is enough. The reason above and the verdicts
-usually say it. Skim the saved patches of failed attempts
-(`attempt-*.patch`) only to see which parts worked; don't study them line
-by line, run the code or debug it.
+**Don't diagnose the failure again.** A separate session has already looked
+into it: `rethink.md`, if it is there, says why the attempts failed and
+what to do instead (if a later attempt followed it and failed too, the
+attempt log says how that went). You are cutting the task into smaller steps, not fixing the
+attempt: a few minutes on where the attempts got stuck and which parts
+worked is enough. **If `rethink.md` says an approach can't work, no piece
+may build on it**: the pieces' descriptions name the approach that replaces
+it, since their implementers don't read `tasks/{{ID}}/`. Skim the saved
+patches of failed attempts (`attempt-*.patch`) only to see which parts
+worked; don't study them line by line, run the code or debug it.
 
 Edit **`worklist.md`**: remove `{{ID}}` and put its pieces at the top, in
 order, with IDs **{{ID}}a**, **{{ID}}b**, ... (up to {{ID}}e). Each piece is

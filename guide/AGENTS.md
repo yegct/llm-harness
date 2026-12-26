@@ -386,6 +386,18 @@ Writing good checks:
   wrong and still catch a missing feature; the reviewer judges the rest from
   the screenshots. Add a cleverer check only when a simple one could pass
   while the feature is plainly wrong.
+- **Check how it works, where `DESIGN.md` says how.** If the design says
+  how something comes about ("ants find their way by following scent
+  trails", "the water flows downhill"), a check of the result alone also
+  passes for a shortcut that fakes it (ants that are told where the nest
+  is). Add a view where the real mechanism and the likeliest shortcut give
+  **different results**: take away or change what the mechanism depends on,
+  and check that the outcome follows. Wipe the scent, and ants no longer get
+  home; lay a trail that leads elsewhere, and they follow it there; dam the
+  stream, and it backs up. If that needs a hook (`__demo.clearScent()`), list
+  it in plan.md. A probe of what the code says about itself (a
+  `usesScent` flag, a count of trail points) proves nothing. Most tasks
+  build nothing the design explains this way: then there is nothing to add.
 - **Try instead of reasoning.** Unsure whether an expression, an action or
   a field is valid? Write it and run the draft check; it answers in seconds.
 - **For a new feature, measure regions, not points.** Use a region large
@@ -507,6 +519,10 @@ session's instructions cover that.
   Don't call it "basic", "simple" or "placeholder", and don't say what
   shapes to build it from. If part of it belongs to a later task, say which
   part and which task.
+- **Nor does it change how the design says something works.** If
+  `DESIGN.md` says ants find their way by scent, no task lets them use the
+  nest's position "for now", as a fallback or as a helper. If the real
+  mechanism is too much for one task, make an earlier task of part of it.
 - `Depends on:` is `none` or IDs that are done or listed higher up.
 - Nothing else may be in the file: no preamble, no finished tasks, no
   status.

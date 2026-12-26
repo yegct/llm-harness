@@ -22,6 +22,11 @@ Write two files, and change nothing else:
      portrait screen and to the device being turned. Build touch and the
      phone layout into the tasks that build each control and each part of
      the screen, not into a task of its own at the end;{{/MOBILE}}
+   - **how things must work**: each place where `DESIGN.md` says not only
+     what the demo shows but how it comes about ("ants find their way by
+     following scent trails"), quoted, with what would be a shortcut (an ant
+     that is told where the nest is). Your technical choices, and every task
+     that builds one of these, keep to it;
    - **your definition of "done"** for the whole project: what the finished
      demo shows and does, in terms someone could check against `DESIGN.md`.
 2. **`worklist.md`**: every task needed to get there, in order, in the

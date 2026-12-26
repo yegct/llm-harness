@@ -491,9 +491,11 @@ and step in progress, the last check result, how long the model has been
 quiet, open questions you haven't answered and notes not yet picked up,
 and warn when `run/live.json` stops changing mid-session. Screen 5, the
 inbox, shows the model's open questions in full (with where your answer
-is, if you've sent one: not taken yet, or waiting for a replanning) and
-the notes waiting in `inbox/`, and
-writes notes: `a` answers a question and `n` writes a note, each in
+is, if you've sent one: not taken yet, or waiting for a replanning), the
+guidance you've sent for the task in progress (waiting, or given to the
+model) and the other notes waiting in `inbox/`, and writes notes: `a`
+answers a question, `n` writes a note and `g` guides the task in progress
+(see "Guiding the task in progress" below), each in
 `$EDITOR` (else `nano`; with neither it refuses), from a template whose
 instructions below a scissors line are removed (a note left empty isn't
 sent); `p`, `c`, `w` and `s` send `pause`, `continue`, `wrap up` and
@@ -540,8 +542,31 @@ that task's checks are written with it in mind. The exception is a restart
 in the middle of a task whose checks are already locked: the note waits
 for the replanning after that task. Write `answer: Q003`
 instead of `about:` to answer a question. A note starting
+`guide t014` is for the task in progress (below). A note starting
 `redo from t014` rolls the project back to just before t014 (see "How git
 is used") and replans from there: the only way anything is undone.
+
+**Guiding the task in progress**: ordinary notes never reach a task whose
+checks are locked. If you can see that it is going about things the wrong
+way, press `g` on the `harness watch` Inbox screen, or send a note whose
+first line is `guide` and the task:
+
+```
+guide t014
+Stop tuning the fog density: the fog is drawn before the water, so no
+value can work. Draw it in a pass after the water instead.
+```
+
+If the model is implementing that task, the runner stops the session after
+the step it is on and carries on at once in the same opencode session, with
+your note. Otherwise the note waits for the task's next step: a rethink, a
+split or the next attempt. (So after Ctrl-C you can write the note, then
+`harness resume`.) It is kept in `tasks/<id>/guidance.md`, and every later
+attempt, rethink, split, dispute and review of the task is given it. The
+model is told to put your guidance before the plan and its own notes. The
+locked checks still count, but if one can't be passed by following your
+guidance, it is told to dispute that check. For a task that isn't in
+progress, a `guide` note is treated like an ordinary note about it.
 
 **Pauses**: the run pauses at a task boundary when the worklist has grown
 past twice the initial plan (and at least 6 tasks beyond it, so small plans
@@ -597,7 +622,9 @@ wrong). The same goes for a harness problem in the checks.
 
 1. **Plan**: the model writes `tasks/<id>/plan.md` and its checks,
    `tasks/<id>/checks.json`, trying them with `harness check --draft`. The
-   runner validates and **locks** the checks.
+   runner validates and **locks** the checks. Where `DESIGN.md` says how
+   something works, not only what it looks like, the checks should include
+   one that a shortcut would fail.
 2. **Implement** (up to 6 hours): the model works until `harness check`
    passes. The moment it passes, that state is saved ("banked"), so later
    fiddling can't lose it. The runner then verifies on its own and reverts
@@ -616,7 +643,10 @@ wrong). The same goes for a harness problem in the checks.
    bare parts, unless a later task will shape them (the reviewer must
    quote its words). To make such faults visible, these tasks show the
    object alone, from four sides, in a **model view** (`model=<name>` in
-   the URL) as well as in its place in the scene.
+   the URL) as well as in its place in the scene. It also sends the task
+   back if the summary itself describes a shortcut where the design says how
+   the thing works (creatures that should follow a trail but are told where
+   to go).
 4. **Replan**: after an accept (or a skip), a session with the wide view
    updates the worklist and applies your notes. If it runs out of time (or
    its changes are rejected), your notes are handed to the next replanning
@@ -669,11 +699,16 @@ each view's time (page load, actions, frame timing, measuring) is in its
 `result.json`, the runner logs its own checks as `check` events, and the
 report totals the time spent in checks.
 
-Two attempts per task (a send-back counts); after that, or at the 6-hour
-cut-off, the task is split once into 2 to 5 pieces. A piece that fails gets
-a rethink session: change the approach (one more attempt), correct a check
-that is provably wrong (once per task), or skip the task with a question
-for you. Failed attempts are kept as patches with the model's attempt log,
+Two attempts per task (a send-back counts). After that, or at the 6-hour
+cut-off, a **rethink** session looks into why they failed, above all
+whether their approach could ever have worked. It decides to change the
+approach or to correct a check that is provably wrong (once per task), each
+with one more attempt, or, if the approach is sound but the task too big,
+to split it. If the extra attempt fails too, or the rethink gives no
+decision, the task is split, once, into 2 to 5 pieces. A piece goes the
+same way, except that its rethink can skip it instead of splitting it, and
+that it is skipped if its extra attempt fails; a skip adds a question for
+you. Failed attempts are kept as patches with the model's attempt log,
 and later attempts are told to use them.
 
 When the worklist is empty, a **final review** compares the build with the

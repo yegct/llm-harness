@@ -40,6 +40,12 @@ Write two files, in this order, and change nothing else (except
    - **start from the simplest checks that match the task's "done"
      description** (see "Writing good checks" in `AGENTS.md`), and try them
      with the draft check rather than reasoning about whether they work;
+   - **if `DESIGN.md` says how something in this task works**, not only
+     what it looks like ("ants find their way by following scent trails"),
+     include a check that a shortcut giving the same picture would fail
+     (see "Check how it works" in `AGENTS.md`), and say in plan.md, in the
+     design's words, how it must work. Never plan the shortcut yourself, as
+     a help or a fallback either;
    - measure regions rather than points, and never work out screen
      positions by hand or with a script (see "Writing good checks" in
      `AGENTS.md`): if a check needs that, choose a different check;

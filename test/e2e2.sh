@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # e2e2.sh - the runner's less common paths, with test/fake-model2.mjs:
-# guard, banking, time limit and split, rewind, stop note, interrupt and resume.
+# guard, banking, time limit, rethink and split, guidance, rewind, stop note, interrupt and resume.
 set -uo pipefail
 HROOT="$(cd "$(dirname "$0")/.." && pwd)"
 W="${E2E_DIR:-$(mktemp -d)}"
@@ -49,7 +49,7 @@ expect() { if eval "$2"; then echo "ok   $1"; else echo "FAIL $1"; fails=$((fail
 expect "design document untouched" "[ \"\$(cat DESIGN.md)\" = '# Flags' ]"
 expect "model commit folded back (no model commit in history)" "! git log --format=%s | grep -q 'model commit'"
 expect "t001 accepted from the banked state" "grep -q 't001.attempt-ended.n=1;result=pass;secs=[0-9]*;banked=1' run/state.tsv"
-expect "t002 timed out and was split at once" "grep -qP 't002\tsplit' run/state.tsv"
+expect "t002 timed out, and its rethink had it split without another attempt" "[ \"\$(grep -oP '\tt002\t(rethink\tdecision=split|split|attempt-ended)' run/state.tsv | cut -f3 | tr '\n' ' ')\" = 'attempt-ended rethink split ' ]"
 expect "rewound, archive pushed" "grep -qP '\trewound\t' run/state.tsv && git -C $W/origin2.git rev-parse -q --verify model/run-1-archive-1 >/dev/null"
 expect "stopped by the note, then finished" "grep -qP '\tstopped\t' run/state.tsv && grep -qP '\tfinished\t' run/state.tsv"
 expect "t004's timed-out plan salvaged" "grep -qP 't004\tplan-salvaged' run/state.tsv && grep -q 'Written by the runner' tasks/t004/plan.md"
@@ -59,6 +59,7 @@ expect "paused mid-session, resumed the same opencode session" "grep -q 'Resumed
 # The rewind drops t003's events from the run branch; they are on its archive branch.
 allstate() { for b in $(git for-each-ref --format='%(refname:short)' refs/heads); do git show "$b:run/state.tsv" 2>/dev/null; done; }
 expect "pause events recorded; the notes it acted on filed as held" "allstate | grep -qP '\tpaused\treason=note;during=implement-1' && allstate | grep -qP '\tresumed\tafter=note;by=continue;during=implement-1' && allstate | grep -qP '\tcontrol\tpause;file=[^\t]*;held=1' && allstate | grep -qP '\tcontrol\tcontinue;file=[^\t]*;held=1'"
+expect "guidance sent while t002a was implemented reached the same opencode session, then its folder, not a replanning" "grep -q 'Set the flag at the end of main.js' scratch/guided-t002a archive/*/scratch/guided-t002a 2>/dev/null && grep -q -- '--session ses_fake' scratch/guided-t002a archive/*/scratch/guided-t002a 2>/dev/null && allstate | grep -qP '\tt002a\tguided\tduring=implement-1;file=guide.md' && allstate | grep -qP '\tt002a\tguidance\tfile=[0-9]*-guide.md' && ! allstate | grep -qP '\treplanned\t.*guide.md'"
 expect "the redo note, found at the restart in the middle of t003 (checks locked), waited for t003's replanning" "! allstate | grep -qP '\treplanned\tboundary=' && grep -qP 't003\treplanned\t.*notes=[0-9]*-?redo.md' run/state.tsv"
 expect "a dispute interrupted while judged is judged again at the restart, not the attempt redone; nothing held stays behind" "grep -q 'is judged again (the implementation is the one set aside)' archive/model-run-1/logs/runner.log && [ \$(grep -c 't002b implement-1: session started' archive/model-run-1/logs/runner.log) -eq 2 ] && allstate | grep -qP 't002b\tdispute\tn=1;decision=rejected' && ! git log --all --format=%s | grep -q 'held during the dispute' && [ -z \"\$(git for-each-ref refs/harness/held-dispute)\" ]"
 expect "harness resume continued with the recorded models; every restart kept the budget given at the start" "allstate | grep -P '\tresumed\tmodel=fake/model;think=fake/model;harness=[^;]*;budget=100\$' >/dev/null && [ \$(grep -c 'Budget: 100 h, as given with --budget-hours' archive/model-run-1/logs/runner.log) -eq 4 ] && grep -q 'finished' run/state.tsv"

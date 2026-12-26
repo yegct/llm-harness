@@ -92,7 +92,13 @@ How to do it, in about 10 minutes:
    report a large change to something outside the task (a light made
    several times stronger, a camera moved, a colour changed) to keep a
    check passing? That bends the scene to fit a check: send back, unless
-   the task asked for the change.
+   the task asked for the change. And **does it describe a shortcut** where
+   `DESIGN.md` says how the thing works? If the design says ants find their
+   way by following scent and the summary says they head home "on bearing"
+   or steer to a stored position, the design isn't met, however right the
+   screenshots look: send back, quoting both. This is the one thing you
+   judge from the summary alone, so go by what it plainly says about what
+   this task built; don't guess at what it leaves out.
 5. **Write `verdict.md` straight away.**
 
 {{RETIREMENTS}}

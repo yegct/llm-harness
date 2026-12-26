@@ -47,8 +47,14 @@ As you work:
   Once it passes and the screenshots look right, run `harness check --all`
   once (all regression views; a plain check may run only a sample), then
   **write `tasks/{{ID}}/changes.md`** (a short summary for the reviewer: what
-  changed and what the screenshots should show, under 35 lines, no code)
-  and stop. Don't keep polishing.
+  changed, how the new behaviour comes about, and what the screenshots
+  should show, under 35 lines, no code) and stop. Don't keep polishing.
+- **Where `DESIGN.md` says how something works, build it that way**, even if
+  a shortcut would pass the checks and look the same: if it says ants find
+  their way by following scent, no ant may use the nest's position, not as a
+  fallback or a gentle pull either. If the real mechanism doesn't work yet,
+  the mechanism is what to fix. If the code this task builds on takes such a
+  shortcut, say so in `changes.md`.
 - **If a locked check is wrong**, meaning no correct implementation of the
   task as described could pass it (it contradicts itself or the task, or
   measures the wrong place), **don't bend the feature to pass it**, and
