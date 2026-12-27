@@ -674,7 +674,8 @@ the earlier measures that look where its own checks look, from the same
 viewpoint, so it can decide for each one before the checks are locked. If
 the implementer meets one later, it disputes it rather than tuning
 lighting or other objects to get past it. The reviewer sees every
-retirement. To keep such clashes rare, checks say brightness and colour as
+retirement and keeps or rejects it; one that only quotes the wrong words of
+the task is kept, with the reviewer's correction of the quote. To keep such clashes rare, checks say brightness and colour as
 comparisons between two areas of the same screenshot (brighter than,
 darker than, stands out from), which survive later changes to lighting,
 fog and exposure, and keep absolute colour limits for wide sanity bounds.

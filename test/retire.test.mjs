@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { readEvents, retiredViews, retiredDetail, retiredName, rejectedRetirements } from '../lib/state.mjs';
 import { readRetire, activeRegressions, withoutRetired, onlyRetired, quoteIn } from '../lib/checks/retire.mjs';
-import { retirementOutcomes, parseRetirementRulings } from '../lib/runner/main.mjs';
+import { retirementOutcomes, parseRetirementRulings, retirementSteps, misquoted } from '../lib/runner/main.mjs';
 import { overlappingMeasures, viewpoint } from '../lib/checks/command.mjs';
 
 const R = fs.mkdtempSync(join(tmpdir(), 'harness-retire-test-'));
@@ -125,7 +125,13 @@ const state = (extra = []) => {
   assert.deepEqual(o.map((x) => [x.n, x.status, x.shot, x.quote]), [[1, 'fails', 't001-night~retired-annotated.png', 'q q q'], [2, 'passes', 't001-night~retired-annotated.png', null], [3, 'not measured', null, null], [4, 'not measured', null, null]]);
   assert.deepEqual(o[0].lines, ['region "wide water band" (1, 2)-(3, 4): too bright']);
   assert.match(o[2].lines[0], /got stuck/);
-  assert.deepEqual(parseRetirementRulings('Verdict: accept\n\nRetirement 1: keep\n- **Retirement 2**: reject: still holds\nretirement 3: KEEP\nRetirement 3: reject\n', 4), { reject: [2, 3], keep: [1], missing: [4] });
+  assert.deepEqual(parseRetirementRulings('Verdict: accept\n\nRetirement 1: keep\n- **Retirement 2**: reject: still holds\nretirement 3: KEEP\nRetirement 3: reject\n', 4), { reject: [2, 3], keep: [1], missing: [4], quotes: new Map() });
+  // A wrong quote alone: kept, with the reviewer's words, which must be the task's.
+  const ruled = parseRetirementRulings('Retirement 1: keep, quoting "the lighthouse, whose bands"\n- **Retirement 2**: keep, quoting “turns the fog off”\nRetirement 3: keep: quoting is fine\nRetirement 4: keep, quoting "the lighthouse, whose bands"\nRetirement 4: reject: broken\nRetirement 9: keep, quoting "the lighthouse, whose bands"\n', 5);
+  assert.deepEqual(ruled, { reject: [4], keep: [1, 2, 3], missing: [5], quotes: new Map([[1, 'the lighthouse, whose bands'], [2, 'turns the fog off']]) });
+  assert.deepEqual(misquoted(ruled, 'Build the *lighthouse*,\nwhose bands glow.'), [2]);
+  assert.deepEqual(misquoted({ quotes: new Map([[1, 'the lighthouse']]) }, 'the lighthouse'), [1]);
+  assert.match(retirementSteps(o), /Retirement 2: keep, quoting/);
 }
 
 // Viewpoints: waits, time with no key held and recording scripts don't count.
