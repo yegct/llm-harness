@@ -152,6 +152,28 @@ measures() { node -e "const r=require('./$1/result.json');const v=r.views;consol
 a1=$($H check 2>&1 | grep '(regression)' | sed 's/:.*//' | sort | tr '\n' ' '); a2=$($H check 2>&1 | grep '(regression)' | sed 's/:.*//' | sort | tr '\n' ' ')
 [ "$a1" != "$a2" ] && ok "the sample rotates between checks" || bad "the sample rotates between checks"
 
+# Saved data: "reload" opens the page again with what it saved, and every view starts with nothing saved.
+cat >> src/main.js <<'EOF'
+window.__demo.visits = Number(localStorage.getItem('visits') || 0) + 1;
+localStorage.setItem('visits', window.__demo.visits);
+if (params.get('breaks') && window.__demo.visits > 1) { delete window.__demo; throw new Error('bad save'); }
+EOF
+cat > tasks/t009/reload.json <<'EOF'
+{ "views": [
+  { "name": "first", "probes": [ {"label": "first visit", "js": "window.__demo.visits", "equals": 1} ] },
+  { "name": "again", "actions": [ {"step": 2}, {"down": "KeyW"}, {"reload": true}, {"step": 1} ],
+    "probes": [ {"label": "second visit", "js": "window.__demo.visits", "equals": 2}, {"label": "started afresh", "js": "window.__demo.rotation()", "min": 0.49, "max": 0.51} ] },
+  { "name": "phone", "device": "phone-portrait", "actions": [ {"reload": true} ], "probes": [ {"label": "second visit by phone", "js": "window.__demo.visits", "equals": 2} ] },
+  { "name": "broken", "query": "breaks=1", "actions": [ {"reload": true}, {"step": 1} ], "probes": [ {"label": "x", "js": "1", "equals": 1} ] } ] }
+EOF
+out="$($H check --draft tasks/t009/reload.json 2>&1)"
+expect "every view starts with nothing saved" 'probe "first visit": 1 .* ok' "$out"
+expect "a reload keeps what the page saved" 'probe "second visit": 2 .* ok' "$out"
+expect "a reload loses what was only in memory" 'probe "started afresh": 0.5 .* ok' "$out"
+expect "a reload on a phone keeps what the page saved" 'probe "second visit by phone": 2 .* ok' "$out"
+expect "a demo that can't open what it saved fails" 'FAIL: \[broken\] action 1 \(\{"reload":true\}\): after loading the page again, the demo never set .*first console error: uncaught: bad save' "$out"
+rm tasks/t009/reload.json; restore
+
 # Phones and tablets: views with a device run in WebKit with touch actions.
 cat > tasks/t009/touch.json <<'EOF'
 { "views": [

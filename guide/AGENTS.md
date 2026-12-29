@@ -68,7 +68,13 @@ on.
   `git log --all`, `git reflog`, fetching from the remote). The runner
   records every such attempt in the run report. The point of a run is to see
   how *you* get from the design document to a working demo.
-- **Only change the files your session's prompt allows.** The runner reverts
+{{#EXISTING}}- **This run started from finished work.** `src/` already held the result of
+  an earlier stage of this project when the run began, because the owner chose
+  to build on it. That code is yours to read, use and change; it isn't
+  off limits. What it does well must stay at least as good unless `DESIGN.md`
+  or the task says otherwise: change it where the new work needs it, and don't
+  rewrite it for its own sake.
+{{/EXISTING}}- **Only change the files your session's prompt allows.** The runner reverts
   every other change when the session ends. `DESIGN.md`, `project.json`,
   `reference/`, `AGENTS.md`, `run/` and locked checks can never be changed.
 - Throwaway files (experiments, test scripts, notes to yourself, cropped
@@ -248,7 +254,8 @@ can't be changed. Checks are declarative:
   later steps), `{"press": "Space"}`, `{"js": "code"}`,
   `{"move": [x, y]}`, `{"click": [x, y]}` or `{"click": "<CSS selector>"}`
   (see below), `{"drag": [[x0, y0], [x1, y1]]}`,
-  `{"wait": ms}` (real time, at most 5000, only for loading). Key names are
+  `{"wait": ms}` (real time, at most 5000, only for loading),
+  `{"reload": true}` (see "Saved data" below). Key names are
   KeyboardEvent codes: `KeyA`, `Digit1`, `Space`, `ArrowLeft`, `ShiftLeft`.
   Positions (`x`, `y`) in every action are fractions of the view from the
   top left, 0 to 1, as in pixel checks; never pixels. A `js` action runs
@@ -265,6 +272,13 @@ can't be changed. Checks are declarative:
   width and height swap, and the page gets a `resize` event). Touches
   arrive as pointer events with `pointerType` `"touch"` and as touch
   events.{{/MOBILE}}
+- **Saved data.** Every view starts in a fresh browser with nothing saved. To
+  check that something is still there on the next visit, change it, then use
+  `{"reload": true}`: it loads the page again at the same address, as the
+  browser's reload button does, and waits until the demo is ready. What the page
+  saved (`localStorage`, IndexedDB) is still there; everything in memory is
+  gone. The page must have saved by then: under `harness=1` a timer that
+  saves every few seconds only runs through `step`.
 - **On-screen controls and text.** Press a button or other control with
   `{"click": "<selector>"}` (or `{"tap": "<selector>"}` on a device): a
   real click or tap at the middle of the first element the CSS selector

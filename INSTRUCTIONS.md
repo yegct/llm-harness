@@ -928,6 +928,56 @@ than that.
 
 ---
 
+### Building in stages
+
+A large idea can be built as a series of projects in one repository, each
+starting from the finished code of the one before. `main` holds the current
+starting point, and every run branches from it, as always.
+
+For the first stage, do nothing special. When a run has given you a result
+worth building on, make it the starting point of the next stage. As `vibe`, in
+the project folder, with no run in progress there:
+
+```bash
+RUN='qwen4-35b+qwen3.8-flash-next/run-2'          # the run you chose
+git switch main
+git fetch origin "$RUN"
+git rm -rq --ignore-unmatch src reference          # the previous stage's
+git checkout FETCH_HEAD -- src approach.md
+git checkout FETCH_HEAD -- LESSONS.md              # an error here only means it has none
+cp /path/to/the/next/DESIGN.md DESIGN.md
+mkdir -p reference && cp /path/to/its/pictures/*.jpg reference/   # if it has any
+git add -A && git status --short                   # look before you commit
+git commit -m "Stage 2: <what it adds>" && git tag stage-2
+git push origin main stage-2
+harness run --model ... --think-model ...
+```
+
+- **Copy, never merge.** Merging a run's branch into `main` would bring its event
+  log along, and the next run would think it was already finished.
+- `git fetch` gets the run from the NAS as it stands now, including anything
+  changed by reopening it. The chosen run needn't be the latest one.
+- **In `DESIGN.md`, describe the next stage only**, and say what already exists,
+  what must stay as it is, and whether saved data or codes from the earlier
+  stage must keep working. The planning session reads the code itself.
+- The runner notices that `src/` holds code when a run starts, and says so. The
+  planning session is then told to read it, to keep what works, and to begin
+  with a task that protects it with kept views, because the earlier run's checks
+  don't come along. `approach.md` comes along so that the planner knows how
+  the code is put together; it must write a new one.
+- To give reviewers something to compare with, copy one or two of the chosen run's
+  best screenshots (from its `showcase/shots/`) to `reference/`, and name them in
+  `DESIGN.md`: "`reference/stage-1-side.png`: how it looked at the end of stage 1;
+  it must stay at least as good".
+- A stage can be run again as often as you like: `harness run --new` starts from
+  `main`, so from the same starting point, until you move `main` on.
+- Run numbers go on across stages. The `stage-<n>` tags on `main` show where each one
+  began (`git log --oneline main`). Unlike other runs' tags, they stay in the
+  local repository.
+- To return to an earlier stage after `main` has moved on:
+  `git switch --detach stage-2`, then `harness run --branch stage-2-again/run-1`
+  with the models.
+
 ## The harness itself
 
 ```
