@@ -577,6 +577,11 @@ the inbox once a minute; resume with a note whose first line is:
 - `continue`: carry on. On its own it extends the limit that caused the
   pause (growth by one more times the initial plan, or the budget by 20%);
   or say how much: `continue budget +40h`, `continue growth 3x`.
+- `budget +40h` or `growth 3x` (or both on one line): raise the limit. If
+  that limit caused the pause and is no longer reached, the run carries on
+  by itself; any other pause goes on. This also works while the run is
+  going: the runner counts it at the next task boundary, so you can add
+  hours before they run out.
 - `wrap up`: drop everything not needed for a coherent ending, finish that,
   then do the showcase, final build and report (no final review).
 - `stop`: commit and stop. `wrap up` and `stop` also work while the run is
