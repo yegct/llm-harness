@@ -38,14 +38,15 @@ As you work:
   work out where your geometry will land in a check's region: build it
   and look at the annotated screenshot) and for regressions (don't read
   earlier tasks' `checks.json` to guess which of their measures a change
-  will break: `harness check --all` runs them all in about a minute).
+  will break: `harness check --all` runs them all in several minutes).
 - **Keep an attempt log** in `tasks/{{ID}}/attempt-log.md`: append a few
   lines whenever you learn something and at least every 30 minutes: what
   you tried, what worked, what didn't and why, which scratch scripts are
   useful. If this attempt fails, the next one reads it.
 - When `harness check` passes, the runner saves that state automatically.
   Once it passes and the screenshots look right, run `harness check --all`
-  once (all regression views; a plain check may run only a sample), then
+  once (all regression views; a plain check may run only a sample), in the
+  foreground with `timeout: 1800000` so that the call waits for it, then
   **write `tasks/{{ID}}/changes.md`** (a short summary for the reviewer: what
   changed, how the new behaviour comes about, and what the screenshots
   should show, under 35 lines, no code) and stop. Don't keep polishing.

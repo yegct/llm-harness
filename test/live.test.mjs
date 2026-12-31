@@ -58,6 +58,24 @@ test('a session is counted from its events', () => {
   assert.ok(!/[\t\n]/.test(s.phaseFields(null)));
 });
 
+test('an ended turn with a background command behind it is waiting, until the next step', () => {
+  const s = new SessionStats({ phase: 'implement-1', model: 'x/y', now: at(0) });
+  const stop = (min) => ev('step_finish', min, { reason: 'stop', tokens: { input: 1, output: 1 } });
+  s.event(stop(1));
+  assert.equal(s.toJSON().waitingFor, null, 'nothing was started in the background');
+  s.event(tool(2, 'shell', { command: 'cd /p && harness check --all 2>&1 | tail -4', background: true }, 'Command moved to the background (shell ID: sh_1).\nPID: 7'));
+  s.event(ev('step_finish', 2, { reason: 'tool-calls', tokens: { input: 1, output: 1 } }));
+  assert.equal(s.toJSON().waitingFor, null, 'the turn goes on');
+  s.event(stop(3));
+  assert.equal(s.toJSON().waitingFor, 'harness check --all', 'even when opencode does not report the wait');
+  s.event({ type: 'background_wait', timestamp: at(3), jobs: [{ id: 'sh_1', kind: 'shell', title: 'node scratch/sweep.mjs' }] });
+  assert.equal(s.toJSON().waitingFor, 'node scratch/sweep.mjs', 'opencode knows best');
+  s.event(ev('step_start', 9, {}));
+  assert.equal(s.toJSON().waitingFor, null);
+  s.event(stop(10)); s.pause(at(11));
+  assert.equal(s.toJSON().waitingFor, null, 'a pause stops the command too');
+});
+
 test('the last check run keeps its failures when the result line is cut off', () => {
   const s = new SessionStats({ phase: 'implement-1', model: 'x/y', now: at(0) });
   s.event(tool(1, 'bash', { command: 'harness check --view sweep | grep FAIL' }, '  FAIL: one\n  FAIL: two'));

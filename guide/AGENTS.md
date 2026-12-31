@@ -91,10 +91,20 @@ on.
   screenshots) go in `scratch/`. It is never committed and survives
   between sessions. Not in `/tmp/opencode` or elsewhere outside the
   project: the file-reading tool refuses to open them.
-- The shell tool's `timeout` is in **milliseconds**, not seconds: leave
-  it out (the default is two minutes, enough for `harness check{{#FULL}} --all{{/FULL}}`).
-  A `timeout` of `300` moves the command to the background after 0.3 s,
-  and you then have to wait for its output file.
+- **Waiting for a slow command.** The shell tool's `timeout` is in
+  **milliseconds**, and the default is two minutes; a command still running
+  then moves to the background. `harness check` can take much longer, so
+  **run it in the foreground with `timeout: 1800000`** (30 minutes). The
+  call returns as soon as the check ends, and waiting costs you nothing.
+- Use `background: true` only when you have other work to do meanwhile. When
+  that work is done, end your turn: reply with a line of text and **no tool
+  call at all**. The session isn't over; you are resumed with the command's
+  result when it finishes. Don't poll, and don't make empty calls to pass the
+  time: every tool call, even one that does nothing, starts your next turn at
+  once. If you find yourself doing that, wait in one foreground call instead,
+  with the PID you were given: `while kill -0 <PID> 2>/dev/null; do sleep 5;
+  done`, with `timeout: 1800000`. No result yet means it is still running,
+  not that it has died.
 
 ## References (read-only, local)
 

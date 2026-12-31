@@ -60,6 +60,19 @@ test('the top lines say where the session stands and what needs attention', () =
   assert.doesNotMatch(top, /no update/);
 });
 
+test('a session waiting for a background command says so, instead of quiet', () => {
+  const root = project();
+  const f = join(root, 'run', 'live.json');
+  const live = JSON.parse(readFileSync(f, 'utf8'));
+  live.session.waitingFor = 'harness check --all';
+  writeFileSync(f, JSON.stringify(live));
+  const d = loadData(root);
+  const top = draw(d, 0).slice(0, 4).join('\n');
+  assert.match(top, /waiting for harness check --all \(12 min\)/);
+  assert.doesNotMatch(top, /quiet/);
+  assert.match(draw(d, 3).join('\n'), /Waiting for +harness check --all/);
+});
+
 test('paused mid-session: the time paused is not counted, and c continues', () => {
   const root = project();
   const f = join(root, 'run', 'live.json');

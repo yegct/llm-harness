@@ -39,6 +39,16 @@ test('the rethink prompt offers a whole task a split and a piece a skip', () => 
   assert.match(p(true), /^ {4}Decision: skip$/m); assert.doesNotMatch(p(true), /Decision: split/);
 });
 
+test('slow checks are waited for in the foreground, in the guide and the implement prompt', () => {
+  const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').replace(/\s+/g, ' ');
+  const guide = read('guide/AGENTS.md'), implement = read('prompts/implement.md');
+  assert.match(guide, /run it in the foreground with `timeout: 1800000`/);
+  assert.match(guide, /end your turn: reply with a line of text and \*\*no tool call at all\*\*/);
+  assert.doesNotMatch(guide, /wait for its output file/);
+  assert.match(implement, /`harness check --all` once .{0,90} in the foreground with `timeout: 1800000`/);
+  assert.doesNotMatch(implement, /in about a minute/);
+});
+
 test('"guide t014" is parsed, and needs a text', () => {
   const n = parseNote('Guide t014a:\n\nDraw it later.\n');
   assert.equal(n.guide, 't014a'); assert.equal(n.text, 'Draw it later.'); assert.equal(n.control, null);
