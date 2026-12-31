@@ -415,14 +415,17 @@ Options:
   changes described in inbox notes (see "Small changes to a finished
   run").
 - `--skip-preflight`: don't repeat the preflight (it costs a minute).
+- `--bare`: almost no structure, to compare with an ordinary run (see "Runs
+  without the structure").
 
 Session time limits are 6 hours for implementation, 2 hours for the
 initial planning, for each task's plan, for judging a check dispute and
-for splitting a task, and 1 hour for every other session. To change them,
+for splitting a task, 3 hours for a `--bare` run's sessions, and 1 hour for
+every other session. To change them,
 set `HARNESS_LIMITS` before starting, in minutes, for example
 `HARNESS_LIMITS="initial-planning=90,implement=300"` (phases:
 initial-planning, plan, implement, verdict, replan, split, rethink,
-dispute, final-review, showcase, reopen). Each prompt asks the model to
+dispute, final-review, showcase, reopen, bare). Each prompt asks the model to
 aim for a quarter to a half of its limit and calls the rest a safety
 margin; where the session writes a working file, it is also asked for a
 first complete version within about a sixth of the limit. The verdict,
@@ -936,6 +939,47 @@ before reopening: the harness doesn't take a note changed more recently
 than that.
 
 ---
+
+### Runs without the structure
+
+Is all the planning, checking and reviewing worth its time? To find out, run
+the same design a second time with `--bare`, and compare the two demos:
+
+```bash
+vibe$ harness run --new --bare --budget-hours 20 --model aillm/qwen3.8-27b-coder --think-model aillm/qwen3.8-27b-coder-brief
+```
+
+A `--bare` run is a loop of fresh sessions that all get the same short
+prompt: look at what is there, do the most valuable thing next, leave notes
+in `progress.md`, stop. It has no plan, tasks, locked checks, reviews or
+replanning. What it keeps is what a fair comparison needs: the same rules,
+three.js reference and machine profile, `harness check` (the generic checks
+and the phone pass), screenshots of any view the model wants to see, a
+commit after every session, and the showcase, final build and report at the
+end.
+
+- **Give it the hours the ordinary run took** ("Model time" in that run's
+  `run/report.md`). `--budget-hours` is required (or `budgetHours` in
+  `project.json`): when it is used up, the run finishes instead of pausing.
+- It also finishes when two sessions in a row say the demo is done and the
+  second one found nothing to change. The report says when that was: as good
+  in half the time is a result too.
+- `--model` does every session; `--think-model` only the showcase.
+- Its branch is `<model>.bare/run-<n>`, so both runs' branches stay apart.
+  `harness resume` continues it; it can't be reopened, and a run can't
+  change from one kind to the other.
+- After each session the runner checks the demo and records the result, but
+  doesn't act on it. If the last session leaves a demo that doesn't start,
+  the final build is the last one that did, and the report says so.
+- `pause`, `continue`, `stop`, `wrap up` and `budget +10h` notes work; any
+  other note is only filed. For a fair comparison, send the ordinary run no
+  notes or guidance either.
+- Three sessions in a row that change nothing pause the run.
+
+To compare, open both `build/index.html` files and read both reports. A demo
+can look right by a shortcut the design rules out, so look at the code for
+that too. One pair of runs says little about small differences: the same
+design run twice the same way differs as well.
 
 ### Building in stages
 

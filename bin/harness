@@ -30,7 +30,10 @@ For the person running a project (from the project's root folder):
                         does every other session (see INSTRUCTIONS.md). Options:
                         --machine NAME, --pause-after-planning,
                         --budget-hours N, --branch NAME, --new,
-                        --skip-preflight
+                        --skip-preflight, and --bare (no plan, tasks,
+                        locked checks or reviews: fresh sessions that
+                        each do the most valuable thing next, until the
+                        --budget-hours are used up; for comparing)
   resume [options]      continue the run on the current branch (after
                         Ctrl-C, a "stop" note or a STOPPED: error) with the
                         options it was last run with; options given replace

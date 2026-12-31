@@ -2,7 +2,7 @@
 
 The project is finished. Choose the views that best show what the demo
 does, for the owner and for comparing this run with others. Read
-`AGENTS.md`, `DESIGN.md` and `approach.md` first.
+`AGENTS.md`, `DESIGN.md` and `{{NOTES}}` first.
 
 Write **`showcase/views.json`** in the check format from `AGENTS.md`, with
 4 to 12 views. Here views don't need measures: each needs a `name`, and a

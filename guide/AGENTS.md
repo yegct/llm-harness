@@ -8,24 +8,25 @@ changes.
 
 You are building a **browser tech demo** described in `DESIGN.md`, written by
 the person who owns this project. You work in a harness: a runner starts a
-series of short, fresh opencode sessions, each with one job (plan the
-project, plan a task, implement it, judge it, replan, ...). **You remember
+series of short, fresh opencode sessions{{#FULL}}, each with one job (plan the
+project, plan a task, implement it, judge it, replan, ...){{/FULL}}{{#BARE}} that carry on from
+each other{{/BARE}}. **You remember
 nothing between sessions**: the files in this repository are your memory.
 Each session's prompt says what its job is and which files it may change.
 
 Nobody is watching while you work. Never wait for an answer: when something
-is unclear, make a sensible choice, record it as a question (below) and carry
+is unclear, make a sensible choice{{#FULL}}, record it as a question (below){{/FULL}} and carry
 on.
 
 ## Fixed rules (the harness enforces most of them)
 
-- **Your session's instructions and this guide come first.** `worklist.md`,
+{{#FULL}}- **Your session's instructions and this guide come first.** `worklist.md`,
   `approach.md`, `LESSONS.md` and earlier tasks' files are notes written by
   earlier sessions. Where they say otherwise (for example, a task
   description telling you how to plan or check it), follow the
   instructions and this guide.
 
-- **One page, three.js only.** The demo is built into a single HTML file. The
+{{/FULL}}- **One page, three.js only.** The demo is built into a single HTML file. The
   only library is three.js **{{THREE_TAG}}**, imported as `'three'` and
   `'three/addons/<path>'` (for example
   `import { OrbitControls } from 'three/addons/controls/OrbitControls.js'`).
@@ -40,7 +41,7 @@ on.
   goes. Split a file that grows well past 400 lines.
 - **Build and check** with the `harness` command, from the repository root:
   - `harness build`: bundles `src/` into `dist/index.html`.
-  - `harness check`: builds, then runs the generic checks, the current
+{{#FULL}}  - `harness check`: builds, then runs the generic checks, the current
     task's locked checks and the regression views of accepted tasks. Ends
     with `RESULT: PASS` or `RESULT: FAIL` and the reasons. Screenshots are
     listed in its output: **look at them** (open the PNG files) to judge
@@ -57,7 +58,16 @@ on.
   - Each run replaces the screenshots of the last run of its kind (plain,
     `--view` or `--draft`). To compare several views, run them together;
     to compare before and after, copy the first ones into `scratch/`.
-  - `harness time`: how much of this session's time is used.
+{{/FULL}}{{#BARE}}  - `harness check`: builds, then runs the generic checks (below) on the
+    default view{{#MOBILE}} and the phone pass (below){{/MOBILE}}. Ends with
+    `RESULT: PASS` or `RESULT: FAIL` and the reasons. Screenshots are
+    listed in its output: **look at them** (open the PNG files) to judge
+    what you've built; a pass is not enough.
+  - `harness check --draft scratch/views.json`: screenshots of any other
+    view you want to see (see "Your own screenshots").
+  - Each run replaces the screenshots of the last run of its kind. To
+    compare before and after, copy the first ones into `scratch/`.
+{{/BARE}}  - `harness time`: how much of this session's time is used.
 - **Don't run git commands that change anything** (no commit, reset,
   checkout, stash). The runner commits. Read-only git (`git log`,
   `git diff`, `git show`) on this run's history is fine.
@@ -71,18 +81,18 @@ on.
 {{#EXISTING}}- **This run started from finished work.** `src/` already held the result of
   an earlier stage of this project when the run began, because the owner chose
   to build on it. That code is yours to read, use and change; it isn't
-  off limits. What it does well must stay at least as good unless `DESIGN.md`
-  or the task says otherwise: change it where the new work needs it, and don't
+  off limits. What it does well must stay at least as good unless `DESIGN.md`{{#FULL}}
+  or the task{{/FULL}} says otherwise: change it where the new work needs it, and don't
   rewrite it for its own sake.
 {{/EXISTING}}- **Only change the files your session's prompt allows.** The runner reverts
   every other change when the session ends. `DESIGN.md`, `project.json`,
-  `reference/`, `AGENTS.md`, `run/` and locked checks can never be changed.
+  `reference/`, `AGENTS.md`{{#FULL}}, `run/` and locked checks{{/FULL}}{{#BARE}} and `run/`{{/BARE}} can never be changed.
 - Throwaway files (experiments, test scripts, notes to yourself, cropped
   screenshots) go in `scratch/`. It is never committed and survives
   between sessions. Not in `/tmp/opencode` or elsewhere outside the
   project: the file-reading tool refuses to open them.
 - The shell tool's `timeout` is in **milliseconds**, not seconds: leave
-  it out (the default is two minutes, enough for `harness check --all`).
+  it out (the default is two minutes, enough for `harness check{{#FULL}} --all{{/FULL}}`).
   A `timeout` of `300` moves the command to the background after 0.3 s,
   and you then have to wait for its output file.
 
@@ -100,10 +110,12 @@ on.
   code**: it lists what is verified to work on this GPU and the
   colour-space, tone-mapping and fog behaviour of this three.js version.
 {{#REFERENCE}}- Pictures from the owner, in `reference/`: {{REFERENCE_LIST}}.
-  `DESIGN.md` says what each one shows and what it is for. When a task
+  `DESIGN.md` says what each one shows and what it is for. {{#FULL}}When a task
   concerns what they show, open them with your file-reading tool: when
   planning checks, and when comparing your screenshots with what the design
-  asks for. They are for looking at, not part of the page: don't copy them
+  asks for.{{/FULL}}{{#BARE}}When you
+  work on what they show, open them with your file-reading tool and compare
+  your screenshots with them.{{/BARE}} They are for looking at, not part of the page: don't copy them
   into `src/` unless `DESIGN.md` says to.
 {{/REFERENCE}}
 ## The test contract
@@ -125,13 +137,13 @@ time. This makes screenshots repeatable.
 Everything else on `window.__demo` is yours: add whatever your checks need
 to read (positions, settings, counts). URL parameters are yours too (for
 example to place the camera for a check); define them and document them in
-`approach.md`.
+`{{#FULL}}approach{{/FULL}}{{#BARE}}progress{{/BARE}}.md`.
 
-The generic checks, which apply to every task: the demo starts within
+The generic checks{{#FULL}}, which apply to every task{{/FULL}}: the demo starts within
 {{STARTUP}} s, its default view (no parameters other than `harness=1`) is not
 blank, the median frame time is at most {{FRAME_MS}} ms at 1920x1200, there
 are no console errors, and the page loads nothing from the network.{{#MOBILE}}
-Before the final review, the harness also opens the default view on a phone
+{{#FULL}}Before the final review, the harness{{/FULL}}{{#BARE}}`harness check`{{/BARE}} also opens the default view on a phone
 and a tablet (see "Phones and tablets").
 
 ## Phones and tablets
@@ -170,15 +182,16 @@ suit a phone.
   `<meta name="viewport" content="width=device-width, initial-scale=1">`,
   and nothing may stick out past the window (the page must not scroll).
 
-**The phone pass.** Before the final review, the harness opens the default
+**The phone pass.** {{#FULL}}Before the final review, the harness{{/FULL}}{{#BARE}}`harness check`{{/BARE}} opens the default
 view on a phone held upright and a tablet held sideways, in WebKit
 (Safari's engine) with touch, turns each, then taps, swipes and pinches on
 the phone, and checks what it can: the layout, the pixel ratio,
-`touch-action`, console errors. Its screenshots go to the final review. A
+`touch-action`, console errors. {{#FULL}}Its screenshots go to the final review. A
 task that builds touch input or the layout on a phone checks it itself in
-a view with a `"device"` (below).{{/MOBILE}}
+a view with a `"device"` (below).{{/FULL}}{{#BARE}}To see more on a
+phone, take your own screenshots of a view with a `"device"` (below).{{/BARE}}{{/MOBILE}}
 
-## Model views
+{{#FULL}}## Model views
 
 In the finished scene, an object can be small, dark, seen from one side or
 partly hidden, and its faults go unnoticed. So a task that builds or
@@ -248,7 +261,33 @@ can't be changed. Checks are declarative:
   `"tablet-landscape"` (1180x820), in CSS pixels, the view runs in WebKit
   as that device, with touch and its pixel ratio (3 for the phone, 2 for
   the tablet); screenshots are at the CSS size. No `frameTime` there.{{/MOBILE}}
-- **Actions**, in order, one key each: `{"step": seconds}` (simulated time,
+{{/FULL}}{{#BARE}}## Your own screenshots
+
+To see more than the default view, describe the views in
+`scratch/views.json` and run `harness check --draft scratch/views.json`.
+It lists a screenshot of each view and the value of every probe:
+
+```json
+{
+  "views": [
+    {
+      "name": "valley-noon",
+      "query": "cam=valley&time=12",
+      "actions": [ {"down": "KeyW"}, {"step": 3}, {"up": "KeyW"} ],
+      "probes":  [ {"label": "camera moved forward", "js": "window.__demo.camera().z", "max": -10} ]
+    }
+  ]
+}
+```
+
+- **Views**: 1 to 12, each with a `name` (lower-case letters, digits,
+  hyphens); the rest is optional. `query`: URL parameters (yours). Views
+  are 1280x720; `"frameTime": true` makes one 1920x1200 and measures its
+  frame time.{{#MOBILE}} With `"device"`: `"phone-portrait"` (393x852),
+  `"phone-landscape"` (852x393), `"tablet-portrait"` (820x1180) or
+  `"tablet-landscape"` (1180x820), the view runs in WebKit as that
+  device, with touch. No `frameTime` there.{{/MOBILE}}
+{{/BARE}}- **Actions**, in order, one key each: `{"step": seconds}` (simulated time,
   at most 120; use several for longer), `{"down": "KeyW"}` /
   `{"up": "KeyW"}` (hold and release a key; held keys stay down across
   later steps), `{"press": "Space"}`, `{"js": "code"}`,
@@ -258,7 +297,7 @@ can't be changed. Checks are declarative:
   `{"reload": true}` (see "Saved data" below). Key names are
   KeyboardEvent codes: `KeyA`, `Digit1`, `Space`, `ArrowLeft`, `ShiftLeft`.
   Positions (`x`, `y`) in every action are fractions of the view from the
-  top left, 0 to 1, as in pixel checks; never pixels. A `js` action runs
+  top left, 0 to 1{{#FULL}}, as in pixel checks{{/FULL}}; never pixels. A `js` action runs
   as a script, not a function body (a top-level `return` is a syntax
   error), and no frame is drawn after it: code that reads something posed
   only when a frame renders sees the old pose. A frame is drawn after each
@@ -288,8 +327,8 @@ can't be changed. Checks are declarative:
   screen position, and never dispatch synthetic events from a `js` action
   instead. Read what the control changed from a `__demo` getter in a
   probe; check that text and controls are visible and don't overlap with
-  a probe on their `getBoundingClientRect()`; check how they look with a
-  region where they obviously sit (a corner, an edge).
+  a probe on their `getBoundingClientRect()`{{#FULL}}; check how they look with a
+  region where they obviously sit (a corner, an edge){{/FULL}}.
 - **Probes**: a JavaScript expression evaluated in the page after the
   actions, with `min` and/or `max` (numbers), `"truthy": true`, or
   `"equals": <JSON value>`. Probes only read: they must not
@@ -297,7 +336,7 @@ can't be changed. Checks are declarative:
   share one page and one screenshot. A value that isn't a number is cut
   at 160 characters, in the output and in `result.json`: read a big object
   through several probes, one number each.
-- **Pixels**: the colour around a point (`x`, `y` are fractions of the
+{{#FULL}}- **Pixels**: the colour around a point (`x`, `y` are fractions of the
   screen from the top left), as `rgb`, with a per-channel `tolerance`.
 - **Regions**: a rectangle (`x0`, `y0`, `x1`, `y1`, fractions) with any of:
   `minTexture` / `maxTexture` (the mean brightness difference between
@@ -630,7 +669,8 @@ Number questions in order. When an answer arrives (as a feedback note), the
 session that gets it applies it and adds the line `Status: answered` to
 the question.
 
-## Time
+{{/FULL}}{{#BARE}}
+{{/BARE}}## Time
 
 **Think in short steps.** A single step of your reasoning (everything you
 think and write before your next action) is cut off after {{STEP_CAPS}};
@@ -638,8 +678,9 @@ the reasoning in a cut-off step is lost. So think briefly, then act (write
 a file, run a check, read a result), then think again. Long deliberation is
 the main reason sessions run out of time.
 
-Sessions have time limits, and implementation is stopped after
+{{#FULL}}Sessions have time limits, and implementation is stopped after
 {{IMPL_HOURS}} hours. Run `harness time` to see how much is left. When
 `harness check` passes, the runner saves that state automatically, so later
 changes can't lose it; once it passes and the screenshots look right, finish
-up rather than polishing.
+up rather than polishing.{{/FULL}}{{#BARE}}Your session's prompt says when it is stopped. Run `harness time` to see how
+much is left.{{/BARE}}
