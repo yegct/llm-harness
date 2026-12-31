@@ -166,8 +166,11 @@ done
 
   test('harness discuss keeps only discussion.md', async () => {
     const { R, sh, commit } = repo('discuss-session');
-    fs.writeFileSync(R + '/DESIGN.md', 'd'); sh('git init -q -b main'); commit('init');
+    fs.writeFileSync(R + '/DESIGN.md', 'd'); fs.writeFileSync(R + '/AGENTS.md', 'an earlier guide'); sh('git init -q -b main'); commit('init');
     assert.equal(await session('discuss', R, 'discussion.md=@prompt;DESIGN.md=changed'), 0);
+    assert.equal(fs.readFileSync(join(T, 'fake-args'), 'utf8').trim(), '--standalone', 'the session sees no agent guide');
+    assert.equal(fs.readFileSync(R + '/AGENTS.md', 'utf8'), 'an earlier guide', 'put back afterwards');
+    assert.equal(sh('git log --format=%s').trim(), 'Discussion of the design\ninit');
     assert.equal(sh('git log -1 --format=%s').trim(), 'Discussion of the design');
     assert.equal(fs.readFileSync(R + '/discussion.md', 'utf8').trim(), '# Discussion of the design');
     assert.equal(fs.readFileSync(R + '/DESIGN.md', 'utf8'), 'd');

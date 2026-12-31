@@ -376,7 +376,9 @@ starts in the project without sending anything: switch to the model in its
 model picker, then paste and send the line, which points the model to its
 instructions. Without `--model` or `--think-model`, check the picker anyway: it may not
 show the `model` in `vibe`'s opencode configuration. The model reads
-`DESIGN.md` and asks you about anything unclear, one question at a time. It writes no
+`DESIGN.md` and asks you about anything unclear, one question at a time. As in
+`harness design`, it is told what the harness can build but gets no agent
+guide, which is written for the run's unattended sessions. It writes no
 code. When you're done, ask it to write `discussion.md`, then quit
 opencode: only `discussion.md` is kept and committed to `main`, and the
 planning session reads it.
