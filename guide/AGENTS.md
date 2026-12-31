@@ -467,6 +467,27 @@ Writing good checks:
   and the draft check can't show it, because the feature's own measures
   fail anyway. Check such behaviour with views at set times, each with a
   simple probe of one value.
+- **In a simulation, measure over time and over many, never one moment.**
+  Where many things move and affect each other (a crowd, a flock, an
+  ecosystem), any later change to it, however right, changes who is where at
+  every moment. A count at one moment, what six ants happened to do, a
+  single rare event or a fixed box over one moving ant then passes or fails
+  by chance, and every later task runs into it. Instead:
+  - **add up**: step in several short `step` actions, take the same count in
+    a `js` action after each (`window.__n = (window.__n || 0) + ...`), and
+    let the probe read the total or the highest value;
+  - **for something rare, use several fresh worlds** (other seeds) and ask
+    for a total over all of them, never for one event in one world;
+  - **leave room**: if the build already shows the value, try two or three
+    other seeds in the draft and set the limit well outside their spread. If
+    a correct result can land near the limit, measure longer, count more or
+    ask for less;
+  - **make what the view sets up last**: a food source that is eaten before
+    the measurement leaves nothing to measure;
+  - **for a close-up of something that moves**, aim the camera at it in the
+    last action, with no `step` after it.
+
+  This matters most in views you keep.
 - **Don't pin the implementation to make a check predictable.** Sizes,
   counts, colours and positions are the implementer's choice unless the
   design document fixes them; checks that only pass for one exact choice

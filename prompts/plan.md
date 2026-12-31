@@ -49,6 +49,10 @@ Write two files, in this order, and change nothing else (except
    - measure regions rather than points, and never work out screen
      positions by hand or with a script (see "Writing good checks" in
      `AGENTS.md`): if a check needs that, choose a different check;
+   - **if the task is part of a simulation** where many things move and
+     affect each other, measure over time and over many of them, never at
+     one moment, above all in views you keep (see "In a simulation" in
+     `AGENTS.md`);
    - for an effect the build doesn't show yet (a shadow, a reflection, a
      glow), use probes and a close view for the reviewer, not a region
      placed where you predict it will fall;
