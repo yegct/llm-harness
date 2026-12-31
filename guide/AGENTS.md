@@ -126,7 +126,10 @@ The demo must provide, on `window.__demo`:
 - `frame`: a counter increased by one every rendered frame.
 - `step(seconds)`: advance the simulation (animation, physics, camera
   movement, anything time-based) by that many seconds. The harness calls it
-  with small steps (1/60 s).
+  with small steps (1/60 s), thousands of them for a long check, without
+  drawing in between. So it should only move the simulation: don't render in
+  it, and leave work that only the picture needs (rebuilding shapes, uploading
+  textures) to the next drawn frame.
 
 The harness always opens the page with `harness=1` in the URL. **Under
 `harness=1`, simulated time must move only through `step()`**: keep
@@ -392,6 +395,20 @@ ones later tasks keep running into. Keep a default-view measure only when
 the feature can't be seen any other way. **Don't try to predict or test
 what later tasks will do**: when a later task deliberately changes what a
 kept view measures, that task retires the view or the measure (below).
+
+**Make kept views quick.** Every later task runs them, several times over, so
+a slow one costs far more than the task that made it. What takes long is
+nearly always `step`: playing out minutes of simulated time. When only a long
+run can show that a feature works, write two views. The long one proves it
+now, and isn't kept. A short one is kept, and would notice if the feature
+broke: it starts just before the moment that matters (a URL parameter that
+sets up that situation), steps a few seconds, and leaves out whatever it
+doesn't measure. Short doesn't mean one moment: in a simulation, still add up
+over many at once and over several short steps (see "Writing good checks"),
+rather than follow a few for minutes. If nothing short would notice, or only
+by chance, keep the long one: a guard that can be trusted matters more than
+the time. The draft check names any view
+marked `keep` that is slow, with its time.
 
 **Retiring earlier checks.** When a task deliberately changes what an
 earlier task's kept view measures (it replaces a placeholder, or puts

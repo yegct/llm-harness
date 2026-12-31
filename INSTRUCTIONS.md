@@ -710,7 +710,11 @@ is run again on its own, and that result counts, so a failure is always
 one the view shows by itself. Every check ends with a `Check time:` line;
 each view's time (page load, actions, frame timing, measuring) is in its
 `result.json`, the runner logs its own checks as `check` events, and the
-report totals the time spent in checks.
+report totals the time spent in checks. The planner is asked to keep only
+quick views: where a feature takes minutes of simulated time to show, a long
+view proves it once, in its own task, and a short one guards it from then
+on. The draft check points out a kept view that is slow; it's advice, not a
+limit.
 
 Two attempts per task (a send-back counts). After that, or at the 6-hour
 cut-off, a **rethink** session looks into why they failed, above all

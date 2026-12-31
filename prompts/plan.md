@@ -83,7 +83,11 @@ Write two files, in this order, and change nothing else (except
      background never changes here, so comparing with it is fine). The
      shape is the reviewer's to judge. It is usually a good view to keep;
    - mark at most two views `"keep": true` to protect this task's work in
-     later tasks.{{#MOBILE}}
+     later tasks. Every later task runs them, so make them quick: if only
+     minutes of simulated time can show that the feature works, do that in a
+     view that isn't kept, and keep a short one that would reliably notice
+     it breaking (see "Make kept views quick" in `AGENTS.md`). The draft check
+     says when a kept view is slow.{{#MOBILE}}
    - if the task builds touch input, on-screen controls or the layout on a
      phone, check that in a view with a `"device"` and touch actions (see
      `AGENTS.md`). Other tasks don't need device views: before the final
