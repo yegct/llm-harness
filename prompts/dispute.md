@@ -13,7 +13,13 @@ below), the locked checks in `tasks/{{ID}}/checks.json`, and the dispute:
 The dispute, `tasks/{{ID}}/check-dispute-{{N}}.md`:
 
 {{DISPUTE}}
-{{GUIDANCE}}
+{{GUIDANCE}}{{#USED}}
+
+**This task's own checks were already corrected once, so they stand.** Judge
+only the earlier tasks' measures that fail. "Correct the check" here means
+retiring those that should go, in `retire.json`; don't write or change
+`checks-proposed.json`.
+{{/USED}}
 
 The checks were just run against the implementer's work (still in `src/`):
 
@@ -45,7 +51,8 @@ Write **`tasks/{{ID}}/dispute.md`**. Its first line must be exactly one of:
   entries already there; don't change them). `harness check --draft
   tasks/{{ID}}/checks.json` prints any problem with `retire.json` as a
   NOTE: an entry with a problem is not applied, and the ruling with it. If the earlier measure fails because something it protects
-  really broke, the check stands. This is allowed once per task.
+  really broke, the check stands. A task's own checks can be corrected
+  once.
 - **the check stands**: the check is right, or the implementation could
   pass it by doing the task properly. Say what the implementer missed, in a
   few lines; the next attempt reads it.

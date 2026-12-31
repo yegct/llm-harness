@@ -664,8 +664,10 @@ wrong). The same goes for a harness problem in the checks.
 implementation could pass, it doesn't bend the feature to fit: it writes
 `tasks/<id>/check-dispute.md` and stops. A separate session judges the
 dispute against the check results and screenshots: it either corrects the
-check (allowed once per task, never to lower the bar) or says why the check
-stands, and the attempt is then verified as usual. The reviewer is told
+check (never to lower the bar) or says why the check stands, and the
+attempt is then verified as usual. A task's own checks are corrected at most
+once. After that, a dispute is still judged when an earlier task's measure
+fails, but it can only retire such measures. The reviewer is told
 about any correction. Disputes and their outcomes are in
 `tasks/<id>/dispute-<n>.md`, `run/state.tsv` and the report.
 
@@ -708,7 +710,7 @@ report totals the time spent in checks.
 Two attempts per task (a send-back counts). After that, or at the 6-hour
 cut-off, a **rethink** session looks into why they failed, above all
 whether their approach could ever have worked. It decides to change the
-approach or to correct a check that is provably wrong (once per task), each
+approach or to correct a check that is provably wrong (as above), each
 with one more attempt, or, if the approach is sound but the task too big,
 to split it. If the extra attempt fails too, or the rethink gives no
 decision, the task is split, once, into 2 to 5 pieces. A piece goes the

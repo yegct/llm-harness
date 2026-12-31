@@ -80,7 +80,8 @@ As you work:
   don't distort this task's feature to get past it (making something glow
   that should be lit, dimming or resizing part of it). Dispute it in
   `check-dispute.md`, naming the view and the measure's label; the judge
-  can retire it. A regression that fails because something earlier really
+  can retire it, also when this task's own checks were already corrected
+  once. A regression that fails because something earlier really
   broke is yours to fix.
 - Record anything a future session should know in `LESSONS.md` (platform
   facts only; see "LESSONS.md" in `AGENTS.md`).
